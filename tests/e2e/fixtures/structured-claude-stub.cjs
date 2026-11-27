@@ -152,7 +152,7 @@ function streamTurn() {
   let n = 0
   const tick = setInterval(() => {
     n += 1
-    const delta = `word${n} streamed text chunk. `
+    const delta = `word${n} @t=${Date.now()}@ streamed. `
     text += delta
     ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: delta } })
     if (Date.now() < until) {
@@ -171,7 +171,7 @@ function streamTurn() {
       message: { id: messageId, role: 'assistant', model: 'claude-fake', content: [{ type: 'text', text }] }
     })
     write({ type: 'result', subtype: 'success', uuid: randomUUID(), session_id: sessionId, is_error: false, terminal_reason: 'completed', result: 'done' })
-  }, 50)
+  }, Number(process.env.FG_DELTA_MS ?? 50))
   turnTimer = { stream: tick }
 }
 
