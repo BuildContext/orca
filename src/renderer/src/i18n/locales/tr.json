@@ -2267,6 +2267,10 @@
         "browserBlockGuidance": "Tarayıcı işlemini (PID {{pids}}) sonlandırıp yeniden deneyin. Sunucusu çalışmaya devam eder.",
         "browserBlockGuidanceMany": "Tarayıcı işlemlerini (PID {{pids}}) sonlandırıp yeniden deneyin. Sunucuları çalışmaya devam eder.",
         "blocked": "Engellendi"
+      },
+      "action": {
+        "install": "Yükle",
+        "installNow": "{{version}} sürümünü şimdi yükle"
       }
     }
   },
