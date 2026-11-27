@@ -864,6 +864,7 @@ import {
   SkillsGetInstallProgressParams
 } from './skills/skills-params'
 import {
+  GitAbortOperation,
   GitBlame,
   GitBranchCompare,
   GitBranchDiff,
@@ -1668,8 +1669,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'folderWorkspace.getPathStatus': FolderWorkspacePathStatus,
   'folderWorkspace.list': null,
   'folderWorkspace.update': FolderWorkspaceUpdate,
-  'git.abortMerge': WorktreeSelectorOfGitCoreParams,
-  'git.abortRebase': WorktreeSelectorOfGitCoreParams,
+  'git.abortMerge': GitAbortOperation,
+  'git.abortRebase': GitAbortOperation,
   'git.atRiskLocalFiles': WorktreeSelectorOfGitCoreParams,
   'git.blame': GitBlame,
   'git.branchCompare': GitBranchCompare,

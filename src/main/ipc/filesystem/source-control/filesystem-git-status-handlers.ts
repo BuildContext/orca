@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron'
 import type {
+  GitAbortOperationRequest,
   GitConflictOperation,
   GitStagingArea,
   GitStatusResult
@@ -230,7 +231,10 @@ export function registerFilesystemGitStatusHandlers(context: FilesystemHandlerCo
 
   ipcMain.handle(
     'git:abortMerge',
-    async (_event, args: { worktreePath: string; connectionId?: string }): Promise<void> => {
+    async (
+      _event,
+      args: { worktreePath: string; connectionId?: string } & GitAbortOperationRequest
+    ): Promise<void> => {
       requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
       const worktreePath = await resolveRegisteredWorktreePath(args.worktreePath, store)
       const gitOptions = getLocalGitOptionsForRegisteredWorktree(
@@ -238,13 +242,20 @@ export function registerFilesystemGitStatusHandlers(context: FilesystemHandlerCo
         args.worktreePath,
         worktreePath
       )
-      await abortMerge(worktreePath, { ...gitOptions, admissionTier: 'interactive' })
+      await abortMerge(
+        worktreePath,
+        { ...gitOptions, admissionTier: 'interactive' },
+        { expectedRunIdentity: args.expectedRunIdentity }
+      )
     }
   )
 
   ipcMain.handle(
     'git:abortRebase',
-    async (_event, args: { worktreePath: string; connectionId?: string }): Promise<void> => {
+    async (
+      _event,
+      args: { worktreePath: string; connectionId?: string } & GitAbortOperationRequest
+    ): Promise<void> => {
       requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
       const worktreePath = await resolveRegisteredWorktreePath(args.worktreePath, store)
       const gitOptions = getLocalGitOptionsForRegisteredWorktree(
@@ -252,7 +263,11 @@ export function registerFilesystemGitStatusHandlers(context: FilesystemHandlerCo
         args.worktreePath,
         worktreePath
       )
-      await abortRebase(worktreePath, { ...gitOptions, admissionTier: 'interactive' })
+      await abortRebase(
+        worktreePath,
+        { ...gitOptions, admissionTier: 'interactive' },
+        { expectedRunIdentity: args.expectedRunIdentity }
+      )
     }
   )
 
