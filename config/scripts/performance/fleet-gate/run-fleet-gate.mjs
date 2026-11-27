@@ -378,6 +378,13 @@ async function measureOnce({ arm, sha, buildDir, seedDir, options, runDir, outDi
   try {
     if (stub) {
       await pointClaudeAtStub(page, stub.command)
+      const codexStub = path.join(runDir, 'stub', 'codex')
+      const script = path.join(options.repoRoot, 'tests', 'e2e', 'fixtures', 'fleet-gate-codex-stub.mjs')
+      fs.writeFileSync(codexStub, `#!/bin/sh\nexec '${process.execPath}' '${script}' "$@"\n`)
+      fs.chmodSync(codexStub, 0o755)
+      await page.evaluate(async (stubs) => {
+        await window.__store.getState().updateSettings({ agentCmdOverrides: stubs })
+      }, { claude: stub.command, codex: codexStub })
     }
     const probeState = await installMainProbeIn(app)
     if (probeState === 'installed-without-invoke') {

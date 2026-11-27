@@ -152,7 +152,7 @@ function streamTurn() {
   let n = 0
   const tick = setInterval(() => {
     n += 1
-    const delta = `word${n} @t=${Date.now()}@ streamed. `
+    const delta = ` #${n}# @t=${Date.now()}@ streamed.`
     text += delta
     ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: delta } })
     if (Date.now() < until) {

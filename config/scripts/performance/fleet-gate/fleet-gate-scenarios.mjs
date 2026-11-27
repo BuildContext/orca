@@ -517,10 +517,10 @@ export const SCENARIO_SETUP = { typing: showTerminalWorkspace, switch: dismissOv
 const AGENT_CHATS = 25
 const AGENT_TERMINALS = 25
 
-async function startAgents({ page, simLogDir, simScript, seconds, terminals = AGENT_TERMINALS, watch = 0 }) {
+async function startAgents({ page, simLogDir, simScript, seconds, terminals = AGENT_TERMINALS, watch = 0, agent = 'claude' }) {
   return page.evaluate(
-    async ({ chats, terminals, logDir, script, node, secs, watch }) => {
-      const probe = (globalThis.__fgProbe = { lat: [], ttft: [], frames: 0 })
+    async ({ chats, terminals, logDir, script, node, secs, watch, agent }) => {
+      const probe = (globalThis.__fgProbe = { lat: [], ttft: [], frames: 0, subErrors: [], orderBad: 0, maxSeq: 0, checked: 0 })
       const canon = (value) =>
         value === null || typeof value !== 'object'
           ? JSON.stringify(value ?? null)
@@ -546,7 +546,7 @@ async function startAgents({ page, simLogDir, simScript, seconds, terminals = AG
             clientMessageId: crypto.randomUUID(),
             body: { kind: 'message', role: 'user', blocks: [{ type: 'text', text: 'fgstream reply' }] }
           }
-          const fields = { worktree: `id:${worktree.id}`, agent: 'claude', firstMessage }
+          const fields = { worktree: `id:${worktree.id}`, agent, firstMessage }
           const params = {
             envelope: {
               sessionId,
@@ -558,27 +558,37 @@ async function startAgents({ page, simLogDir, simScript, seconds, terminals = AG
           }
           const createdAt = Date.now()
           const index = worktrees.indexOf(worktree) - 400
-          const watching = index < watch
-          if (watching) {
-            let seen = 0
-            await window.api.runtime.subscribe(
-              { method: 'agentSession.subscribe', params: { sessionId, capabilities: { liveTextViewer: { id: crypto.randomUUID().replaceAll('-', ''), shown: true, seq: 0 } } } },
-              (frame) => {
-                const now = Date.now()
-                probe.frames += 1
-                let latest = 0
-                for (const m of JSON.stringify(frame).matchAll(/@t=(\d+)@/g)) latest = Math.max(latest, Number(m[1]))
-                if (latest > seen) {
-                  if (seen === 0) probe.ttft.push(now - createdAt)
-                  seen = latest
-                  probe.lat.push(now - latest)
-                }
-              }
-            ).catch((error) => probe.frames--)
-          }
           const reply = await window.api.runtime
             .call({ method: 'agentSession.create', params })
             .catch((error) => ({ ok: false, error: String(error?.message ?? error) }))
+          if (index < watch) {
+            let seen = 0
+            await window.api.runtime
+              .subscribe(
+                { method: 'agentSession.subscribe', params: { sessionId, capabilities: { liveTextViewer: { id: crypto.randomUUID().replaceAll('-', ''), shown: true, seq: 0 } } } },
+                (frame) => {
+                  const now = Date.now()
+                  probe.frames += 1
+                  const json = JSON.stringify(frame)
+                  if (frame && frame.ok === false && probe.subErrors.length < 3) probe.subErrors.push(json.slice(0, 300))
+                  let latest = 0
+                  for (const m of json.matchAll(/@t=(\d+)@/g)) latest = Math.max(latest, Number(m[1]))
+                  // Each text run must hold consecutive sequence numbers: a gap or step back is a lost or reordered delta.
+                  for (const run of json.matchAll(/(?:\s#\d+#\s@t=\d+@[^#]*)+/g)) {
+                    const seqs = [...run[0].matchAll(/#(\d+)#/g)].map((m) => Number(m[1]))
+                    probe.checked += seqs.length
+                    for (let i = 1; i < seqs.length; i++) if (seqs[i] !== seqs[i - 1] + 1) probe.orderBad += 1
+                    probe.maxSeq = Math.max(probe.maxSeq, ...seqs)
+                  }
+                  if (latest > seen) {
+                    if (seen === 0) probe.ttft.push(now - createdAt)
+                    seen = latest
+                    probe.lat.push(now - latest)
+                  }
+                }
+              )
+              .catch((error) => probe.subErrors.push(String(error?.message ?? error).slice(0, 300)))
+          }
           return reply.ok && reply.result?.ok !== false
         })
       )
@@ -610,7 +620,7 @@ async function startAgents({ page, simLogDir, simScript, seconds, terminals = AG
       }
       return { chatsOk: chatReplies.filter(Boolean).length, terminalsOk, terminalErrors, createMs, activateMs }
     },
-    { chats: AGENT_CHATS, terminals, logDir: simLogDir, script: simScript, node: process.execPath, secs: seconds, watch }
+    { chats: AGENT_CHATS, terminals, logDir: simLogDir, script: simScript, node: process.execPath, secs: seconds, watch, agent }
   )
 }
 
@@ -666,19 +676,20 @@ export const SCENARIOS = {
     console.log(`[main-prof] agents ${JSON.stringify({ started, sims })}`)
     return { note: `agents ${JSON.stringify(started)} sims ${JSON.stringify(sims)}`, sims, started }
   },
-  chats: async ({ page, windowMs, agentRig }) => {
+  codexchats: (input) => SCENARIOS.chats({ ...input, agent: 'codex' }),
+  chats: async ({ page, windowMs, agentRig, agent = 'claude' }) => {
     if (!agentRig) {
       return { note: 'no agent rig', undriven: 'no agent rig' }
     }
     const watch = Number(process.env.FG_WATCH_CHATS ?? 5)
-    const started = await startAgents({ page, ...agentRig, seconds: Math.ceil(windowMs / 1000), terminals: 0, watch })
+    const started = await startAgents({ page, ...agentRig, seconds: Math.ceil(windowMs / 1000), terminals: 0, watch, agent })
     await sleep(windowMs)
     const probe = await page.evaluate(() => {
       const p = globalThis.__fgProbe
       const q = (xs, f) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.floor(f * s.length))] : null }
-      return { frames: p.frames, n: p.lat.length, latP50: q(p.lat, 0.5), latP95: q(p.lat, 0.95), latP99: q(p.lat, 0.99), latMax: q(p.lat, 1), latMean: p.lat.reduce((a, b) => a + b, 0) / Math.max(1, p.lat.length), ttft: [...p.ttft].sort((a, b) => a - b) }
+      return { subErrors: p.subErrors, orderBad: p.orderBad, checkedSeqs: p.checked, maxSeq: p.maxSeq, frames: p.frames, n: p.lat.length, latP50: q(p.lat, 0.5), latP95: q(p.lat, 0.95), latP99: q(p.lat, 0.99), latMax: q(p.lat, 1), latMean: p.lat.reduce((a, b) => a + b, 0) / Math.max(1, p.lat.length), ttft: [...p.ttft].sort((a, b) => a - b) }
     })
-    console.log(`[main-prof] chats ${JSON.stringify({ started, probe })}`)
+    console.log(`[main-prof] ${agent}chats ${JSON.stringify({ started, probe })}`)
     return { note: `chats ${JSON.stringify(started)} probe ${JSON.stringify(probe)}`, started, probe }
   },
   typing: typeIntoComposer,

@@ -14,10 +14,9 @@ for f in $(find "$FG_CPU_PROF_DIR" -name '*.cpuprofile' -newer "$FG_CPU_PROF_DIR
   echo "######## $base (build $sha)"
   python3 "$here/analyze.py" "$f" "$out" 40 > "${f%.cpuprofile}.json"
   python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('busyMs',round(d['busyMs']),'totalMs',round(d['totalMs']),'busyShare',d['busyShare'])" "${f%.cpuprofile}.json"
-  for t in 'claude-stream-json-connection.ts' 'provider-relay-channel.ts' 'claude-structured-event-delivery.ts:60' 'daemon-client-ndjson-readers.ts'; do
+  for t in 'claude-stream-json-connection.ts' 'provider-relay-channel.ts' 'claude-structured-event-delivery.ts:60' 'codex-app-server-connection.ts' 'daemon-client-ndjson-readers.ts'; do
     python3 "$here/subtree.py" "$f" "$out" "$t" 3
   done
-  python3 "$here/sums.py" "$out" "chat=src/main/claude|src/main/native-chat|src/main/provider-relay|sdk.mjs;relay=provider-relay;sdk=sdk.mjs;deliver=claude-structured-event-delivery;post=postMessage|structuredClone" -- "$f"
+  python3 "$here/sums.py" "$out" "chat=src/main/claude|src/main/codex|src/main/native-chat|src/main/provider-relay|sdk.mjs;codex=src/main/codex;relay=provider-relay;sdk=sdk.mjs;deliver=claude-structured-event-delivery;post=postMessage|structuredClone" -- "$f"
 done
-grep -h '\[main-prof\] chats' -r "$FG_CPU_PROF_DIR/.." 2>/dev/null | tail -4
 exit $status
