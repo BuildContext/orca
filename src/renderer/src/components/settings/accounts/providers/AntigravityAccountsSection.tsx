@@ -12,7 +12,10 @@ import type {
 import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { ManagedRuntimeInstallRow } from '../../../managed-runtime/ManagedRuntimeInstallRow'
-import { antigravityChatSignInRunning } from '@/runtime/provider-accounts/sign-in/antigravity-chat-sign-in-status'
+import {
+  antigravityChatSignInRunning,
+  clearAntigravityChatSignInError
+} from '@/runtime/provider-accounts/sign-in/antigravity-chat-sign-in-status'
 import { AntigravityChatAuthRows } from '../../../provider-accounts/AntigravityChatAuthRows'
 import { antigravityChatSignInBlocked } from '../../../provider-accounts/antigravity-chat-runtime-sign-in-policy'
 import { useAntigravityChatSignInControls } from '../../../provider-accounts/use-antigravity-chat-sign-in'
@@ -21,10 +24,12 @@ import { structuredChatUnavailableOnPlatform } from '../../../../../../shared/ag
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
 import { useOnLaterChange } from './use-on-later-change'
 import { useAntigravityAccountRun } from './use-antigravity-account-run'
+import { useAgyLoginChange } from './use-agy-login-change'
 import { ACCOUNTS_SECTION_IDS } from '../accounts-search'
 import {
   AntigravityAgyAccountRows,
-  type AntigravityAccountAction
+  type AntigravityAccountAction,
+  type AntigravityAccountError
 } from './AntigravityAgyAccountRows'
 
 export function AntigravityAccountsSection({
@@ -40,7 +45,7 @@ export function AntigravityAccountsSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const [state, setState] = useState<AntigravityAccountState | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<AntigravityAccountError | null>(null)
   const mounted = useRef(true)
   const { busy, run } = useAntigravityAccountRun(perform, mounted)
   const ownerKind = owner.kind
@@ -76,9 +81,11 @@ export function AntigravityAccountsSection({
       },
       (cause: unknown) => {
         if (!cancelled) {
-          setError(
-            cause instanceof Error ? cause.message : 'Antigravity accounts could not be loaded.'
-          )
+          setError({
+            message:
+              cause instanceof Error ? cause.message : 'Antigravity accounts could not be loaded.',
+            accountId: null
+          })
         }
       }
     )
@@ -117,7 +124,10 @@ export function AntigravityAccountsSection({
       }
       // A background re-read fails quietly; the next one or Refresh shows the answer.
       if (mounted.current && !keepShown) {
-        setError(cause instanceof Error ? cause.message : 'Antigravity account action failed.')
+        setError({
+          message: cause instanceof Error ? cause.message : 'Antigravity account action failed.',
+          accountId: accountId ?? null
+        })
       }
     }
   }
@@ -163,6 +173,10 @@ export function AntigravityAccountsSection({
       ? (signIn.flow.flowId ?? 'another client')
       : 'idle'
   useOnLaterChange(signedInFlow, reread)
+  useAgyLoginChange(state, signIn.loginRevision, reread, () => {
+    setError(null)
+    clearAntigravityChatSignInError(owner)
+  })
   const description = windowsHost
     ? t(
         'accounts.antigravity.descriptionWindows',

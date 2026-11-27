@@ -1,6 +1,9 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import type { AntigravityAccountState } from '../../../../../../shared/agent-accounts/antigravity/antigravity-account-types'
-import { AntigravityAgyAccountRows } from './AntigravityAgyAccountRows'
+import {
+  AntigravityAgyAccountRows,
+  type AntigravityAccountError
+} from './AntigravityAgyAccountRows'
 
 const saved = {
   id: 'saved',
@@ -11,12 +14,15 @@ const saved = {
   updatedAt: 0
 }
 
-function rows(state: AntigravityAccountState): React.JSX.Element {
+function rows(
+  state: AntigravityAccountState,
+  error: AntigravityAccountError | null = null
+): React.JSX.Element {
   return (
     <div className="bg-background px-5">
       <AntigravityAgyAccountRows
         state={state}
-        error={null}
+        error={error}
         busy={false}
         windowsHost={false}
         run={() => {}}
@@ -70,6 +76,82 @@ export const otherSavedAccountHoldsLogin = defineFixture({
       currentAccount: {
         email: personal.email,
         subject: personal.subject,
+        authMethod: 'consumer',
+        identityKnown: true
+      }
+    })
+})
+
+export const expiredLoginWithAdc = defineFixture({
+  width: 640,
+  render: () =>
+    rows({
+      accounts: [],
+      activeAccountId: null,
+      selectedAccountId: null,
+      agyAdcAuth: true,
+      currentAccount: {
+        email: null,
+        subject: null,
+        authMethod: 'consumer',
+        identityKnown: false,
+        expiredAt: Date.UTC(2026, 10, 20, 6)
+      }
+    })
+})
+
+const unsavedLogin = {
+  email: 'personal@gmail.com',
+  subject: 'personal',
+  authMethod: 'consumer',
+  identityKnown: true
+}
+
+export const expiredLogin = defineFixture({
+  width: 640,
+  render: () =>
+    rows({
+      accounts: [],
+      activeAccountId: null,
+      selectedAccountId: null,
+      currentAccount: {
+        email: null,
+        subject: null,
+        authMethod: 'consumer',
+        identityKnown: false,
+        expiredAt: Date.UTC(2026, 10, 20, 6)
+      }
+    })
+})
+
+export const saveFailedOnCurrentLogin = defineFixture({
+  width: 640,
+  render: () =>
+    rows(
+      {
+        accounts: [saved],
+        activeAccountId: null,
+        selectedAccountId: null,
+        currentAccount: unsavedLogin
+      },
+      {
+        message: 'Could not reach Google to identify the Antigravity account; nothing was saved.',
+        accountId: null
+      }
+    )
+})
+
+export const adcWithSavedAccount = defineFixture({
+  width: 640,
+  render: () =>
+    rows({
+      accounts: [saved],
+      activeAccountId: saved.id,
+      selectedAccountId: saved.id,
+      agyAdcAuth: true,
+      currentAccount: {
+        email: saved.email,
+        subject: saved.subject,
         authMethod: 'consumer',
         identityKnown: true
       }

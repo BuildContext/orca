@@ -45,7 +45,8 @@ export type AntigravityLaunchRestore = {
 export class AntigravityAccountService {
   private mutation: Promise<unknown> = Promise.resolve()
   private readonly rewrittenLogins = new AntigravityRewrittenLoginIdentity(
-    () => this.lookupIdentity
+    () => this.lookupIdentity,
+    () => this.now()
   )
 
   constructor(
@@ -66,7 +67,9 @@ export class AntigravityAccountService {
     return this.serialize(async () => this.state(await this.reconcile()))
   }
 
-  addCurrentAccount(): Promise<AntigravityAccountState> {
+  /** `keepUnidentified`: a login Google won't name (its access token expired) is still saved,
+   *  without an email, so signing in over it loses nothing. */
+  addCurrentAccount(options?: { keepUnidentified?: boolean }): Promise<AntigravityAccountState> {
     return this.serialize(async () => {
       const { vault, current } = await this.reconcile()
       if (!current) {
@@ -75,7 +78,14 @@ export class AntigravityAccountService {
       if (vault.accounts.some((entry) => this.matches(entry, current))) {
         return this.state({ vault, current })
       }
-      const identity = current.identity ?? (await this.lookupIdentity(current.accessToken))
+      const identity =
+        current.identity ??
+        (await this.lookupIdentity(current.accessToken).catch((error: unknown) => {
+          if (options?.keepUnidentified) {
+            return null
+          }
+          throw error
+        }))
       if (!current.identity && (await this.backend.read())?.contents !== current.contents) {
         throw new Error('The native Antigravity account changed. Save the current account again.')
       }
@@ -85,8 +95,8 @@ export class AntigravityAccountService {
         const timestamp = this.now()
         latest.accounts.push({
           id: randomUUID(),
-          email: identity.email,
-          subject: identity.subject,
+          email: identity?.email ?? null,
+          subject: identity?.subject ?? null,
           authMethod: current.authMethod,
           credentials: current.contents,
           createdAt: timestamp,
@@ -255,7 +265,10 @@ export class AntigravityAccountService {
             email: current.identity ? current.identity.email : (active?.email ?? null),
             subject,
             authMethod: current.authMethod,
-            identityKnown: subject !== null
+            identityKnown: subject !== null,
+            ...(current.accessTokenExpiresAt !== null && current.accessTokenExpiresAt <= this.now()
+              ? { expiredAt: current.accessTokenExpiresAt }
+              : {})
           }
         : null
     }
