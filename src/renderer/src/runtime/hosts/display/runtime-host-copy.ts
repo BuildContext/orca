@@ -13,6 +13,9 @@ export function getExecutionHostHealthLabel(
   t: Translate = translate,
   vmState?: ExecutionHostVmState
 ): string {
+  if (vmState === 'suspending') {
+    return t('environmentPower.shuttingDown', 'Shutting down')
+  }
   switch (health) {
     case 'local':
       return t('runtime.health.local', 'Local')

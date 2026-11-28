@@ -11,6 +11,8 @@ import type { ExecutionHostVmState } from '../../../../../../shared/execution-ho
 
 export function getVmStateLabel(state: ExecutionHostVmState, t: Translate = translate): string {
   switch (state) {
+    case 'suspending':
+      return t('environmentPower.shuttingDown', 'Shutting down')
     case 'provisioning':
       return t('workspace.vm.state.provisioning', 'VM provisioning')
     case 'suspended':
@@ -26,6 +28,8 @@ export function getVmStateLabel(state: ExecutionHostVmState, t: Translate = tran
 
 function getVmStateHint(state: ExecutionHostVmState, t: Translate): string {
   switch (state) {
+    case 'suspending':
+      return t('environmentPower.shuttingDown', 'Shutting down')
     case 'provisioning':
       return t('workspace.vm.hint.provisioning', 'The VM is being created.')
     case 'suspended':
@@ -81,6 +85,7 @@ export function VmStateIcon({
   switch (state) {
     case 'suspended':
       return <Moon className={cn(sizeClassName, 'text-muted-foreground')} aria-hidden="true" />
+    case 'suspending':
     case 'provisioning':
     case 'waking':
       return (

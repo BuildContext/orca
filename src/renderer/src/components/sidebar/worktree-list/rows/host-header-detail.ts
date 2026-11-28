@@ -11,6 +11,9 @@ export function getHostHeaderDetail(
   t: Translate = translate
 ): { text: string; isWarning: boolean } | null {
   // A VM's lifecycle names the state; suspended is intentional, so only failures warn.
+  if (row.vmState === 'suspending') {
+    return { text: t('environmentPower.shuttingDown', 'Shutting down'), isWarning: false }
+  }
   if (row.vmState === 'provision_failed') {
     return {
       text: t('auto.components.sidebar.WorktreeList.hostVmSetupFailed', 'Setup failed'),

@@ -132,20 +132,22 @@ export function WorkspaceVmLifecycleMenuItems({
   )
 }
 
-function VmLifecycleMenuItem({
+export function VmLifecycleMenuItem({
   action,
-  retry,
+  retry = false,
+  server = false,
   disabled,
   t,
   onResume,
   onSuspend
 }: {
   action: NonNullable<WorkspaceVmLifecycleAction>
-  retry: boolean
+  retry?: boolean
+  server?: boolean
   disabled: boolean
   t: Translate
-  onResume: () => void
-  onSuspend: () => void
+  onResume?: () => void
+  onSuspend?: () => void
 }): React.JSX.Element {
   if (action === 'waking') {
     return (
@@ -159,20 +161,30 @@ function VmLifecycleMenuItem({
     return (
       <DropdownMenuItem disabled={disabled} onSelect={onResume}>
         <Play className="size-3.5" />
-        {retry
-          ? t('workspace.vm.menu.retryResume', 'Retry Resume VM')
-          : t('workspace.vm.menu.resume', 'Resume VM')}
+        {server
+          ? t('environmentPower.start', 'Start')
+          : retry
+            ? t('workspace.vm.menu.retryResume', 'Retry Resume VM')
+            : t('workspace.vm.menu.resume', 'Resume VM')}
       </DropdownMenuItem>
     )
   }
+  const item = (
+    <DropdownMenuItem
+      disabled={disabled}
+      variant={server ? 'destructive' : 'default'}
+      onSelect={onSuspend}
+    >
+      <Moon className="size-3.5" />
+      {server ? t('environmentPower.stop', 'Stop') : t('workspace.vm.menu.suspend', 'Suspend VM')}
+    </DropdownMenuItem>
+  )
+  if (server) {
+    return item
+  }
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <DropdownMenuItem disabled={disabled} onSelect={onSuspend}>
-          <Moon className="size-3.5" />
-          {t('workspace.vm.menu.suspend', 'Suspend VM')}
-        </DropdownMenuItem>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{item}</TooltipTrigger>
       <TooltipContent side="right" sideOffset={8} className="max-w-[220px]">
         {t(
           'workspace.vm.menu.suspendDescription',

@@ -17,6 +17,7 @@ const base: HostHeaderRow = {
 const rows: HostHeaderRow[] = [
   base,
   { ...base, key: 'p', health: 'provisioning', vmState: 'provisioning' },
+  { ...base, key: 'stopping', label: 'Build server', health: 'connecting', vmState: 'suspending' },
   { ...base, key: 's', health: 'suspended', vmState: 'suspended' },
   { ...base, key: 'w', health: 'waking', vmState: 'waking' },
   { ...base, key: 'f', health: 'error', vmState: 'resume_failed' },

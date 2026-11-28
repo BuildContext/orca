@@ -16,6 +16,7 @@ export type ExecutionHostHealth =
 
 /** The VM lifecycle facts that change how a VM-backed host reads; null defers to transport health. */
 export type ExecutionHostVmState =
+  | 'suspending'
   | 'provisioning'
   | 'suspended'
   | 'waking'
@@ -24,12 +25,14 @@ export type ExecutionHostVmState =
   | 'provision_failed'
 
 /** One VM runtime record projected onto the host it serves. */
-export type EphemeralVmHostLifecycle = {
-  runtimeEnvironmentId: string
-  status: EphemeralVmRuntimeStatus
-  /** A resume is in flight for this VM (the record only flips once it finishes). */
-  waking: boolean
-}
+export type EphemeralVmHostLifecycle =
+  | {
+      runtimeEnvironmentId: string
+      status: EphemeralVmRuntimeStatus
+      /** A resume is in flight for this VM (the record only flips once it finishes). */
+      waking: boolean
+    }
+  | { runtimeEnvironmentId: string; powerState: 'suspended' | 'waking' | 'suspending' }
 
 /** An SSH host's health; a target with no lifecycle state has never connected. */
 export function getSshConnectionHealth(
@@ -80,6 +83,8 @@ export function getEphemeralVmHostState(
 
 export function getExecutionHostVmStateHealth(state: ExecutionHostVmState): ExecutionHostHealth {
   switch (state) {
+    case 'suspending':
+      return 'connecting'
     case 'provisioning':
     case 'suspended':
     case 'waking':
@@ -95,6 +100,9 @@ export function getExecutionHostHealthLabel(
   blockedReason?: RuntimeHostBlockedReason,
   vmState?: ExecutionHostVmState
 ): string {
+  if (vmState === 'suspending') {
+    return 'Shutting down'
+  }
   switch (health) {
     case 'local':
       return 'Local'

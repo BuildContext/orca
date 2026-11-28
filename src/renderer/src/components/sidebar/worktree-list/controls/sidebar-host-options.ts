@@ -1,3 +1,4 @@
+import { sidebarVmLifecycles } from '@/components/settings/runtime-environments/server-power/environment-power-presentation'
 import { shallow } from 'zustand/shallow'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -130,7 +131,7 @@ export function buildSidebarHostOptions(
     runtimeEnvironments: args.runtimeEnvironments,
     runtimeStatusByEnvironmentId: args.runtimeStatusByEnvironmentId,
     hostLabelOverrides: args.hostLabelOverrides,
-    ephemeralVmHosts: args.ephemeralVmHosts
+    ephemeralVmHosts: sidebarVmLifecycles(args.ephemeralVmHosts, args.runtimeStatusByEnvironmentId)
   }).map((host) => {
     if (host.kind === 'local') {
       return {

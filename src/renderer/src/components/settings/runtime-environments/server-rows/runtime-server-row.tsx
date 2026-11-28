@@ -45,6 +45,7 @@ import {
   ManagedServerPrimaryAction
 } from '../managed-servers/managed-server-row-content'
 import type { ManagedServerLifecycle } from '../managed-servers/use-managed-server-lifecycle'
+import { useRuntimeServerRowPower } from '../server-power/use-runtime-server-row-power'
 
 const NO_SSH_TARGETS: SshTarget[] = []
 const NO_DUPLICATES: readonly string[] = []
@@ -114,6 +115,7 @@ export function RuntimeServerRow({
   const row = useRuntimeServerRowState(environment, details)
   const managedForgettable = managed ? managedServerForgettable(managed, row.serverReplaced) : false
   const actionBusy = connecting || switching || disconnecting || removing
+  const power = useRuntimeServerRowPower(environment, row.power, Boolean(managed), actionBusy)
   const repairable = row.repairRoute === 'access-link'
   // Revoked access-link tokens fail every Connect; only Re-pair can restore access.
   const canConnect = !(row.accessRevoked && repairable)
@@ -126,21 +128,23 @@ export function RuntimeServerRow({
   const needsRecheck =
     row.connectionState === 'runtime-unavailable' ||
     row.connectionState === 'workspace-window-closed'
-  const primary: 'managed' | 'repair' | 'update' | 'connect' | 'retry' | 'recheck' | null =
+  const primary =
     managed && managedServerHasPrimaryAction(managed)
       ? 'managed'
       : row.accessRevoked && repairable
         ? 'repair'
-        : updateActionable
-          ? 'update'
-          : // Do not race the unanswered initial probe with Connect.
-            !row.isReachable && canConnect && row.connectionState !== 'checking'
-            ? row.probeFailed
-              ? 'retry'
-              : 'connect'
-            : needsRecheck && onRecheck
-              ? 'recheck'
-              : null
+        : power.startButton
+          ? 'start'
+          : updateActionable
+            ? 'update'
+            : // Do not race the unanswered initial probe with Connect.
+              !power.held && !row.isReachable && canConnect && row.connectionState !== 'checking'
+              ? row.probeFailed
+                ? 'retry'
+                : 'connect'
+              : !power.held && needsRecheck && onRecheck
+                ? 'recheck'
+                : null
 
   const status: ServerRowStatus = getRuntimeServerStatusIndicator(
     {
@@ -162,19 +166,23 @@ export function RuntimeServerRow({
     null
   const sshRoute = getRuntimeServerRoute(environment, sshTargets, t)
   const address = formatRuntimeEndpointAddress(endpoint ?? undefined)
-  const problemLine = getRuntimeServerProblemLine(
-    {
-      environment,
-      row,
-      remoteUpdate,
-      managedStatusError: managed?.statusError ?? null,
-      managedSummary: managed ? getManagedServerSummary(managed, t) : null,
-      address,
-      duplicateOfNames
-    },
-    t,
-    intlLocale
-  )
+  const problemLine =
+    power.problem ??
+    (power.held
+      ? null
+      : getRuntimeServerProblemLine(
+          {
+            environment,
+            row,
+            remoteUpdate,
+            managedStatusError: managed?.statusError ?? null,
+            managedSummary: managed ? getManagedServerSummary(managed, t) : null,
+            address,
+            duplicateOfNames
+          },
+          t,
+          intlLocale
+        ))
 
   const versionText = getRuntimeServerVersionText(
     remoteUpdate,
@@ -325,6 +333,7 @@ export function RuntimeServerRow({
         descriptor={row.hostDescriptorText}
         chips={
           <>
+            {power.chip}
             {isActive ? (
               <ServerRowChip>
                 {t('auto.components.settings.serverList.defaultChip', 'Default')}
@@ -338,8 +347,8 @@ export function RuntimeServerRow({
           </>
         }
         meta={meta}
-        status={status}
-        primaryAction={primaryAction}
+        status={power.status ?? status}
+        primaryAction={primary === 'start' ? power.startButton : primaryAction}
         menuItems={
           <RuntimeServerRowMenuItems
             showUpdate={updateActionable && primary !== 'update'}
@@ -352,7 +361,8 @@ export function RuntimeServerRow({
             detailsExpanded={expanded}
             actionBusy={actionBusy}
             isBusy={isBusy}
-            connectDisabled={row.connectionState === 'checking'}
+            connectDisabled={power.held || row.connectionState === 'checking'}
+            powerMenu={power.menu}
             managedItems={
               managed ? (
                 <ManagedServerMenuItems lifecycle={managed} forgettable={managedForgettable} />
@@ -373,6 +383,7 @@ export function RuntimeServerRow({
         }
         footer={footer}
       />
+      {power.dialogs}
       <RuntimeRepairDialog
         open={repairOpen}
         onOpenChange={setRepairOpen}
