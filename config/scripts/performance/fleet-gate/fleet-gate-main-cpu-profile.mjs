@@ -28,7 +28,13 @@ function startInMain(intervalUs) {
       longBlocks.push({ atMs: Math.round(now), lateMs: Math.round(late) })
     }
   }, 20)
-  g.__fgProf = { session, post, elu: performance.eventLoopUtilization(), t0: Date.now(), ticker, longBlocks }
+  g.__fgProf = { session, post, elu: performance.eventLoopUtilization(), t0: Date.now(), ticker, longBlocks, counting: intervalUs === 0 }
+  if (intervalUs === 0) {
+    // Exact call counts instead of samples.
+    return post('Profiler.enable')
+      .then(() => post('Profiler.startPreciseCoverage', { callCount: true, detailed: false }))
+      .then(() => 'counting')
+  }
   return post('Profiler.enable')
     .then(() => post('Profiler.setSamplingInterval', { interval: intervalUs }))
     .then(() => post('Profiler.start'))
@@ -44,7 +50,16 @@ function stopInMain(file) {
   }
   const elu = performance.eventLoopUtilization(p.elu)
   clearInterval(p.ticker)
-  return p.post('Profiler.stop').then(({ profile }) => {
+  const counting = p.counting
+  const done = counting
+    ? p.post('Profiler.takePreciseCoverage').then(({ result }) => {
+        const keep = result
+          .filter((script) => script.url.includes('/out/main/'))
+          .map((script) => ({ url: script.url, functions: script.functions.map((fn) => ({ name: fn.functionName, start: fn.ranges[0].startOffset, count: fn.ranges[0].count })).filter((fn) => fn.count > 0) }))
+        return p.post('Profiler.stopPreciseCoverage').then(() => ({ profile: { coverage: keep } }))
+      })
+    : p.post('Profiler.stop')
+  return done.then(({ profile }) => {
     fs.writeFileSync(file, JSON.stringify(profile))
     p.session.disconnect()
     globalThis.__fgProf = null
@@ -80,7 +95,7 @@ export async function stopMainProfile(app, label) {
 }
 
 /** Always the source-string path: Playwright's evaluate serializes only the arrow, not module-scope helpers. */
-export async function startMainProfile(app, intervalUs = 500) {
+export async function startMainProfile(app, intervalUs = process.env.FG_COUNT_CALLS ? 0 : 500) {
   if (!PROFILE_DIR) {
     return null
   }
