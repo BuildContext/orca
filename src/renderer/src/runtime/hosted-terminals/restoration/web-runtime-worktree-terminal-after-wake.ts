@@ -2,13 +2,23 @@ import { launchAgentInWebHostTab } from '@/lib/agent-session/launch/new-tab/laun
 import { useAppStore } from '@/store/index'
 import { tabHasLivePty } from '../../../../../shared/workspace-layout/terminal-surfaces/tab-has-live-pty'
 import { createWebRuntimeSessionTerminal } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
-import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
+import {
+  captureWebSessionIntentOwner,
+  isWebRuntimeSessionActive,
+  matchesWebSessionIntentOwner
+} from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
 import { isWebTerminalSurfaceTabId } from '../../../../../shared/workspace-layout/terminal-surface-id'
 import { getLastKnownHostTerminalTabCount } from '@/runtime/web-session-tabs-sync/tracking/tracking-lifecycle'
 import {
   beginWebRuntimeWakeTerminalRespawn,
   endWebRuntimeWakeTerminalRespawn
 } from '@/runtime/hosted-terminals/restoration/web-runtime-wake-terminal-respawn'
+import { beginWebRuntimeInitialTerminalBootstrap } from '@/runtime/web-session-tabs-sync/initial-terminal/web-runtime-initial-terminal-bootstrap'
+import { settleWebRuntimeInitialTerminalBootstrap } from '@/runtime/web-session-tabs-sync/initial-terminal/web-runtime-initial-terminal-bootstrap-dispatch'
+import {
+  configuredServerForHost,
+  heldEnvironmentSnapshot
+} from '@/runtime/hosts/server-power/environment-power-hold'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import type { WorktreeStartupPayload } from '@/lib/workspace/creation/worktree-startup-payload'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
@@ -29,7 +39,11 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
   }
 ): boolean {
   const state = useAppStore.getState()
-  const worktree = state.getKnownWorktreeById(worktreeId)
+  const poweredHost = configuredServerForHost(state.activeWorkspaceExecutionHostId ?? undefined)
+  const wasSelected =
+    !!poweredHost && opts?.activate !== false && state.activeWorktreeId === worktreeId
+  const selectedHost = wasSelected ? (state.activeWorkspaceExecutionHostId ?? undefined) : undefined
+  const worktree = state.getKnownWorktreeById(worktreeId, selectedHost)
   if (!worktree) {
     return false
   }
@@ -37,7 +51,11 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
     opts && 'runtimeEnvironmentId' in opts
       ? (opts.runtimeEnvironmentId ?? null)
       : runtimeEnvironmentIdOrLocalUnlessTwin(state, worktreeId)
-  if (!runtimeEnvironmentId || !isWebRuntimeSessionActive(runtimeEnvironmentId)) {
+  if (
+    !runtimeEnvironmentId ||
+    !isWebRuntimeSessionActive(runtimeEnvironmentId) ||
+    heldEnvironmentSnapshot(runtimeEnvironmentId)
+  ) {
     return false
   }
 
@@ -74,19 +92,29 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
     }
     if (hostTerminalTabCount === null && !opts?.startup) {
       // Unlisted hosts cannot answer yet; their first real list seeds emptiness. Keep the capability gate until all supported hosts advertise it.
+      const intentOwner = captureWebSessionIntentOwner(runtimeEnvironmentId)
       void runtimeEnvironmentSupportsCapability(
         runtimeEnvironmentId,
         SESSION_TABS_EMPTY_WORKTREE_ANSWER_RUNTIME_CAPABILITY
       )
         .catch(() => false)
         .then((hostAnswersLater) => {
-          if (!hostAnswersLater) {
-            ensureWebRuntimeWorktreeTerminalAfterWake(worktreeId, {
-              ...opts,
-              runtimeEnvironmentId,
-              unknownHostCountIsEmpty: true
-            })
+          const current = useAppStore.getState()
+          if (
+            hostAnswersLater ||
+            (wasSelected && !matchesWebSessionIntentOwner(intentOwner)) ||
+            (wasSelected &&
+              (current.activeView !== 'terminal' ||
+                current.activeWorktreeId !== worktreeId ||
+                (current.activeWorkspaceExecutionHostId ?? undefined) !== selectedHost))
+          ) {
+            return
           }
+          ensureWebRuntimeWorktreeTerminalAfterWake(worktreeId, {
+            ...opts,
+            runtimeEnvironmentId,
+            unknownHostCountIsEmpty: true
+          })
         })
         .catch((error) => {
           console.error('web runtime terminal after wake failed', worktreeId, error)
@@ -115,6 +143,15 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
   }
 
   const startup = opts?.startup
+  // An empty reply on the newly resumed stream and this activation are seeding the same surface.
+  const ownsInitialSeed =
+    wasSelected &&
+    tabs.length === 0 &&
+    beginWebRuntimeInitialTerminalBootstrap(runtimeEnvironmentId, worktreeId)
+  if (wasSelected && tabs.length === 0 && !ownsInitialSeed && !startup && !launchAgent) {
+    endWebRuntimeWakeTerminalRespawn(worktreeId)
+    return false
+  }
   // Why: sleep keeps tab rows but terminal.stop clears host PTYs, while a failed create receipt leaves a selected agent with no host surface.
   const creation =
     startup?.freshAgentLaunch && launchAgent
@@ -151,8 +188,10 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
           // This flow toasts every failure itself, including a disconnected host.
           { notifyFailure: false }
         )
+  let created = false
   void creation
     .then((outcome) => {
+      created = outcome.status === 'created'
       if (outcome.status === 'failed' && !startup?.freshAgentLaunch) {
         toast.error(outcome.message, {
           id: `web-runtime-worktree-terminal:${runtimeEnvironmentId}:${worktreeId}`
@@ -160,6 +199,9 @@ export function ensureWebRuntimeWorktreeTerminalAfterWake(
       }
     })
     .finally(() => {
+      if (ownsInitialSeed) {
+        settleWebRuntimeInitialTerminalBootstrap(runtimeEnvironmentId, worktreeId, created)
+      }
       endWebRuntimeWakeTerminalRespawn(worktreeId)
     })
   return true

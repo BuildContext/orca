@@ -18,6 +18,7 @@ export type EnvironmentPowerConfigView = {
   consent: 'granted' | 'required' | null
   /** The requested draft with its exact executable paths, ready for display and consent. */
   resolvedConfig: EnvironmentPowerConfig | null
+  onlyRevokes?: true
   localDetail?: string
 }
 

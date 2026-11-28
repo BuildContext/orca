@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { isDeepStrictEqual } from 'node:util'
+import { environmentPowerConsentChange } from '../environment-power/environment-power-consent-change'
 import { listEphemeralVmRuntimes } from '../ephemeral-vm-store/ephemeral-vm-runtime-store'
 import { classifyRuntimeEnvironmentHost } from '../host-catalog/runtime-environment-host-kind'
 import {
@@ -143,17 +143,11 @@ function savedConfig(
     )
   }
   requireRevision(current, args.expectedRevision)
-  const changedProvider =
-    !current ||
-    current.pairingPublicKeyB64 !== args.pairingPublicKeyB64 ||
-    !isDeepStrictEqual(current.commands, config.data.commands) ||
-    !isDeepStrictEqual(current.passEnv, config.data.passEnv)
-  const consentRequired =
-    changedProvider ||
-    (config.data.autoWakeOnOpen && !current.autoWakeOnOpen) ||
-    (config.data.phone.wake && !current.phone.wake) ||
-    (config.data.phone.stop && !current.phone.stop)
-  if (consentRequired && args.consent !== true) {
+  const change = environmentPowerConsentChange(
+    current?.pairingPublicKeyB64 === args.pairingPublicKeyB64 ? current : null,
+    config.data
+  )
+  if ((change === 'provider' || change === 'grant') && args.consent !== true) {
     throw new RuntimeEnvironmentStoreError(
       'invalid_argument',
       'Confirm the local commands and permissions before saving power settings.'
@@ -166,7 +160,7 @@ function savedConfig(
     pairingPublicKeyB64: args.pairingPublicKeyB64,
     revision,
     consentedAt: args.consent === true || !current ? now : current.consentedAt,
-    ...(!changedProvider && current.confirmedOffAt !== undefined
+    ...(change !== 'provider' && current?.confirmedOffAt !== undefined
       ? { confirmedOffAt: current.confirmedOffAt }
       : {})
   }

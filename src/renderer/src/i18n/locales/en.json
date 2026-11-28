@@ -31549,6 +31549,7 @@
     },
     "settingsMenu": "Power…",
     "start": "Start",
-    "shuttingDown": "Shutting down"
+    "shuttingDown": "Shutting down",
+    "autoWakeHelp": "Opening a workspace can start this server and incur provider charges. Restoring a session will not start it."
   }
 }

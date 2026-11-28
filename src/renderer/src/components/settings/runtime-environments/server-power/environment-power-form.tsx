@@ -5,6 +5,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { Textarea } from '../../../ui/textarea'
+import { Switch } from '../../../ui/switch'
 
 export const powerCommands = ['status', 'start', 'stop'] as const
 
@@ -62,7 +63,7 @@ export function readPowerForm(
       status: readCommand('status')
     },
     passEnv: lines('passEnv').filter((line) => line !== ''),
-    autoWakeOnOpen: saved?.autoWakeOnOpen ?? false,
+    autoWakeOnOpen: fields.has('autoWakeOnOpen'),
     phone: saved?.phone ?? { wake: false, stop: false }
   }
 }
@@ -140,6 +141,25 @@ export function EnvironmentPowerFields({
           rows={2}
           spellCheck={false}
           defaultValue={config?.passEnv.join('\n') ?? ''}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t pt-3">
+        <div className="space-y-1">
+          <Label htmlFor={`${id}-wake`}>
+            {t('environmentPower.autoWake', 'Start when opening a workspace')}
+          </Label>
+          <p id={`${id}-wake-help`} className="text-xs text-muted-foreground">
+            {t(
+              'environmentPower.autoWakeHelp',
+              'Opening a workspace can start this server and incur provider charges. Restoring a session will not start it.'
+            )}
+          </p>
+        </div>
+        <Switch
+          id={`${id}-wake`}
+          name="autoWakeOnOpen"
+          aria-describedby={`${id}-wake-help`}
+          defaultChecked={config?.autoWakeOnOpen ?? false}
         />
       </div>
     </div>

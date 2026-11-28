@@ -2,12 +2,9 @@ import { isWorktreeRetiredByRemoval } from '../../../../../shared/worktree/remov
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../ownership/worktree-runtime-owner'
 import { noteUserWorkspaceOpen } from './workspace-switch-user-act'
 import { useAppStore } from '@/store/index'
-import { activateWebRuntimeSessionWorktree } from '@/runtime/web-session-tabs-sync/actions/web-runtime-worktree-activation'
-import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
+import { activateWorkspaceWhenPowered } from '@/runtime/hosts/server-power/environment-power-user-open'
+import { hasWorkspaceLaunchWork } from './worktree-activation-surfaces'
 import { registerWorktreeActivation } from '@/lib/workspace/activation/worktree-activation-nav-registration'
-import { workspaceHasSleepingAgentSessions } from '@/lib/workspace/activation/worktree-agent-activation-gate'
-import { resumeSleepingAgentSessionsForWorktree } from '@/lib/agent-session/resume/resume-sleeping-agent-session'
-import { shouldAutoCreateInitialTerminal } from '@/lib/workspace/activation/initial-surface/initial-terminal'
 import {
   folderWorkspaceKey,
   parseWorkspaceKey
@@ -20,16 +17,8 @@ import {
 } from '../ownership/folder-workspace-runtime-owner'
 import '../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { getFolderWorkspaceHostId } from '../../../../../shared/folder-workspaces/folder-workspace-host-id'
-import { ensureFolderWorkspaceInitialTerminal } from '@/lib/workspace/activation/initial-surface/folder-workspace-initial-terminal'
-import { ensureWorktreeHasInitialTerminal } from '@/lib/workspace/activation/initial-surface/worktree-initial-terminal-seeding'
-import { ensureWebRuntimeWorktreeTerminalAfterWake } from '@/runtime/hosted-terminals/restoration/web-runtime-worktree-terminal-after-wake'
 import { applyWorktreeNavViewEntry } from '@/lib/workspace/activation/worktree-nav-view-history-replay'
-import {
-  activationProvidesInitialSurface,
-  activationSeedsUserDefaultSurface,
-  type WorktreeActivationOptions
-} from './worktree-activation-surface-selection'
-import { gateAndReseedEmptyWorkspace } from './worktree-activation-gated-empty-reseed'
+import type { WorktreeActivationOptions } from './worktree-activation-surface-selection'
 import {
   isWorktreeInHiddenProject,
   liftSidebarFiltersHidingWorktree
@@ -51,11 +40,6 @@ import {
   type FolderWorkspaceActivationOptions,
   type WorkspaceRevealOptions
 } from '@/lib/workspace/activation/worktree-activation-outcome'
-
-const canInspectAgentActivationInventory = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.api?.runtime?.call === 'function' &&
-  typeof window.api?.pty?.listSessions === 'function'
 
 export function activateAndRevealFolderWorkspaceWithOutcome(
   folderWorkspaceId: string,
@@ -97,38 +81,16 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
   state.setActiveFolderWorkspace(folderWorkspaceId, opts?.executionHostId)
 
   const workspaceKey = folderWorkspaceKey(folderWorkspaceId)
-  const providesInitialSurface = activationProvidesInitialSurface(opts)
-  const seedUserDefaultSurface = activationSeedsUserDefaultSurface(opts)
   markVisited(state, workspaceKey, previousActive, opts?.executionHostId, opts?.navigationIntent)
   if (!state.isNavigatingHistory) {
     state.recordWorktreeVisit(workspaceKey)
   }
-  // Why: same ordering as the worktree path — gate first, then resume only when not deferring.
-  const shouldGateAgentActivation =
-    !opts?.startup &&
-    !opts?.setup &&
-    !opts?.backendStartupTerminalSpawned &&
-    (workspaceHasSleepingAgentSessions(state, workspaceKey) ||
-      (canInspectAgentActivationInventory() &&
-        shouldAutoCreateInitialTerminal(
-          state.reconcileWorktreeTabModel(workspaceKey).renderableTabCount
-        )))
-  if (!shouldGateAgentActivation) {
-    resumeSleepingAgentSessionsForWorktree(workspaceKey)
-  } else {
-    gateAndReseedEmptyWorkspace(workspaceKey, {
-      callerProvidesSurface: opts?.providesInitialSurface === true,
-      seedUserDefaultSurface,
-      ...(opts?.executionHostId ? { executionHostId: opts.executionHostId } : {})
-    })
-  }
-  const primaryTabId = shouldGateAgentActivation
-    ? null
-    : ensureFolderWorkspaceInitialTerminal(folderWorkspace, opts?.startup, providesInitialSurface, {
-        seedUserDefaultSurface,
-        setup: opts?.setup,
-        backendStartupTerminalSpawned: opts?.backendStartupTerminalSpawned
-      })
+  const opened = activateWorkspaceWhenPowered({
+    workspaceId: workspaceKey,
+    runtimeEnvironmentId,
+    options: opts,
+    folderWorkspace
+  })
 
   if (opts?.showWorkspaceList) {
     state.setSidebarBody('workspaces')
@@ -141,16 +103,9 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
     })
   }
 
-  if (opts?.providesInitialSurface !== true && !opts?.backendStartupTerminalSpawned) {
-    ensureWebRuntimeWorktreeTerminalAfterWake(workspaceKey, {
-      runtimeEnvironmentId,
-      startup: opts?.startup,
-      agent: opts?.agent
-    })
-  }
   recordShownTabFocus(useAppStore.getState(), workspaceKey)
 
-  return { opened: { primaryTabId } }
+  return { opened }
 }
 
 export function activateAndRevealWorktreeWithOutcome(
@@ -175,14 +130,9 @@ export function activateAndRevealWorktreeWithOutcome(
     state.setActiveView('terminal')
     return { opened: { primaryTabId: null } }
   }
-  const hasActivationWork = Boolean(
-    opts?.startup || opts?.setup || opts?.defaultTabs || opts?.issueCommand
-  )
-  const providesInitialSurface = activationProvidesInitialSurface(opts)
-  const seedUserDefaultSurface = activationSeedsUserDefaultSurface(opts)
   // Why: a plain reselect should still reveal the sidebar row but must not restamp focus recency or wake persistence.
   const isPlainAlreadyActiveTerminal =
-    !hasActivationWork &&
+    !hasWorkspaceLaunchWork(opts) &&
     state.activeRepoId === wt.repoId &&
     state.activeWorktreeId === worktreeId &&
     state.activeWorkspaceExecutionHostId === (opts?.executionHostId ?? null) &&
@@ -208,57 +158,11 @@ export function activateAndRevealWorktreeWithOutcome(
     opts && 'runtimeEnvironmentId' in opts
       ? (opts.runtimeEnvironmentId ?? null)
       : runtimeEnvironmentIdOrLocalUnlessTwin(postActivationState, wt.id)
-  if (opts?.notifyHostRuntime !== false && isWebRuntimeSessionActive(ownerRuntimeEnvironmentId)) {
-    // Why: paired web clients own only local selection, so the desktop host publishes session surfaces without treating it as a nav command.
-    void activateWebRuntimeSessionWorktree({
-      worktreeId,
-      environmentId: ownerRuntimeEnvironmentId
-    })
-  }
-
-  // Decide gate before resuming: resume consumes sleeping evidence, and late structured inventory can otherwise authorize a shell beside a pending chat (STA-1111).
-  const shouldGateAgentActivation =
-    !hasActivationWork &&
-    (workspaceHasSleepingAgentSessions(postActivationState, worktreeId) ||
-      (canInspectAgentActivationInventory() &&
-        shouldAutoCreateInitialTerminal(
-          postActivationState.reconcileWorktreeTabModel(worktreeId).renderableTabCount
-        )))
-  if (!shouldGateAgentActivation) {
-    // Resume preserved provider sessions before shell seeding; synchronous tab creation prevents an extra bare shell.
-    resumeSleepingAgentSessionsForWorktree(worktreeId)
-  } else {
-    gateAndReseedEmptyWorkspace(worktreeId, {
-      callerProvidesSurface: opts?.providesInitialSurface === true,
-      seedUserDefaultSurface,
-      ...(opts?.initialCwd ? { initialCwd: opts.initialCwd } : {}),
-      ...(opts?.executionHostId ? { executionHostId: opts.executionHostId } : {})
-    })
-  }
-
-  const primaryTabId =
-    shouldGateAgentActivation || (providesInitialSurface && !hasActivationWork)
-      ? null
-      : ensureWorktreeHasInitialTerminal(
-          useAppStore.getState(),
-          worktreeId,
-          opts?.startup,
-          opts?.setup,
-          opts?.issueCommand,
-          opts?.defaultTabs,
-          {
-            ...(opts?.worktreeCreationId ? { worktreeCreationId: opts.worktreeCreationId } : {}),
-            ...(opts?.backendStartupTerminalSpawned ? { backendStartupTerminalSpawned: true } : {}),
-            ...(opts?.createNewTerminalForStartup ? { createNewTerminalForStartup: true } : {}),
-            ...(providesInitialSurface ? { callerProvidesSurface: true } : {}),
-            ...(seedUserDefaultSurface ? { seedUserDefaultSurface: true } : {}),
-            ...(opts?.initialCwd ? { initialCwd: opts.initialCwd } : {}),
-            reseedEmptiedWorkspace: !providesInitialSurface
-          }
-        )
-  if (primaryTabId && opts?.initialCwd) {
-    useAppStore.getState().queueTabInitialCwd(primaryTabId, opts.initialCwd)
-  }
+  const opened = activateWorkspaceWhenPowered({
+    workspaceId: worktreeId,
+    runtimeEnvironmentId: ownerRuntimeEnvironmentId,
+    options: opts
+  })
 
   if (opts?.showWorkspaceList) {
     state.setSidebarBody('workspaces')
@@ -280,20 +184,9 @@ export function activateAndRevealWorktreeWithOutcome(
     }
   }
 
-  const startupAccepted =
-    opts?.notifyHostRuntime !== false &&
-    !opts?.backendStartupTerminalSpawned &&
-    opts?.providesInitialSurface !== true &&
-    ensureWebRuntimeWorktreeTerminalAfterWake(worktreeId, {
-      ...(opts && 'runtimeEnvironmentId' in opts
-        ? { runtimeEnvironmentId: ownerRuntimeEnvironmentId }
-        : {}),
-      startup: opts?.startup,
-      agent: opts?.agent
-    })
   recordShownTabFocus(useAppStore.getState(), worktreeId)
 
-  return { opened: { primaryTabId, ...(startupAccepted ? { startupAccepted } : {}) } }
+  return { opened }
 }
 
 /** Dispatch sidebar IDs through folder/worktree entry points; folder routing enforces missing/unmounted/disconnected path guards (#10716). */

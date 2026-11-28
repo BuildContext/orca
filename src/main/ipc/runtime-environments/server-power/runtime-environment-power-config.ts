@@ -1,6 +1,7 @@
 import { isAbsolute } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import type { WebFrameMain } from 'electron'
+import { environmentPowerConsentChange } from '../../../../shared/remote-runtime/environment-power/environment-power-consent-change'
 import type {
   EnvironmentPowerConfigDescriptor,
   EnvironmentPowerConfigView
@@ -121,6 +122,11 @@ export function createEnvironmentPowerConfigEditor(getUserDataPath: () => string
           : null,
         consent: saved?.consent ?? null,
         resolvedConfig,
+        ...(resolvedConfig &&
+        saved?.consent === 'granted' &&
+        environmentPowerConsentChange(saved.record, resolvedConfig) === 'revoke'
+          ? { onlyRevokes: true as const }
+          : {}),
         ...(localDetail === undefined ? {} : { localDetail })
       }
     },

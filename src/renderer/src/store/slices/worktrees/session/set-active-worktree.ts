@@ -19,7 +19,11 @@ import {
 } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { findKnownWorktreeById } from '../listing/detected-worktree-meta'
 import { resolveActivatedWorktreeSurface } from './active-worktree-surface'
-import { clearWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
+import {
+  clearWorktreeSleepIntent,
+  hasWorktreeSleepIntent
+} from '@/lib/workspace/sleep/worktree-sleep-intent'
+import { isWorkspaceTerminalPrepHeld } from '@/runtime/hosts/server-power/environment-power-hold'
 import {
   pendingActivationTerminalPrepCancels,
   shouldDeferActivationTerminalPrep
@@ -55,6 +59,7 @@ export function createSetActiveWorktree(
     }
     let shouldPrepareTerminalTabs = false
     let shouldTagTerminalTabs = false
+    let powerHeld = false
     set((current) => {
       const transitioned = stateTransition ? { ...current, ...stateTransition.patch } : current
       const reconciliation = worktreeId
@@ -98,7 +103,11 @@ export function createSetActiveWorktree(
 
       // Defer prep until input quiet. First activation tags even rehydrated PTYs to suppress click activity; bump generation only for dead tabs or remount kills live shells.
       const tabs = s.tabsByWorktree[worktreeId ?? ''] ?? []
-      const wakeable = tabs.filter(isWakeable)
+      // Selecting still reveals the workspace. Remounting a dead pane here would spawn while off.
+      powerHeld =
+        (tabs.length > 0 || hasWorktreeSleepIntent(worktreeId)) &&
+        isWorkspaceTerminalPrepHeld(s, worktreeId, executionHostId)
+      const wakeable = powerHeld ? [] : tabs.filter(isWakeable)
       const allDead =
         worktreeId != null &&
         wakeable.length > 0 &&
@@ -170,13 +179,19 @@ export function createSetActiveWorktree(
     })
 
     // Activation explicitly wakes (null only clears selection for sleep); clear intent after remount-generation update so waiting panes connect once.
-    clearWorktreeSleepIntent(worktreeId)
+    if (!powerHeld) {
+      clearWorktreeSleepIntent(worktreeId)
+    }
 
     if (worktreeId && shouldPrepareTerminalTabs) {
       const prepareTerminalTabs = (): void => {
         pendingActivationTerminalPrepCancels.delete(worktreeId)
         set((s) => {
-          if (s.activeWorktreeId !== worktreeId) {
+          if (
+            s.activeWorktreeId !== worktreeId ||
+            s.activeWorkspaceExecutionHostId !== (executionHostId ?? null) ||
+            isWorkspaceTerminalPrepHeld(s, worktreeId, executionHostId)
+          ) {
             return s
           }
           const tabs = s.tabsByWorktree[worktreeId] ?? []

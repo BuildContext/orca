@@ -207,7 +207,6 @@
 4 src/renderer/src/lib/work-items/linear/useIssueMetadata.ts
 2 src/renderer/src/lib/work-items/linear/useLinearIssuePublication.ts
 1 src/renderer/src/lib/work-items/linear/useLinearProviderConnected.ts
-1 src/renderer/src/lib/workspace/activation/worktree-activation.ts
 1 src/renderer/src/lib/workspace/activation/worktree-jump-navigation.ts
 1 src/renderer/src/lib/workspace/creation/surface-policy/client-creation-action-error.ts
 2 src/renderer/src/lib/workspace/creation/surface-policy/client-creation-action-policy.ts
@@ -232,7 +231,6 @@
 6 src/renderer/src/runtime/linear/runtime-linear-issue-client.ts
 12 src/renderer/src/runtime/linear/runtime-linear-project-client.ts
 1 src/renderer/src/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle.ts
-1 src/renderer/src/runtime/web-session-tabs-sync/actions/web-runtime-worktree-activation.ts
 1 src/renderer/src/runtime/web-session-tabs-sync/initial-terminal/web-runtime-initial-terminal-bootstrap-dispatch.ts
 1 src/renderer/src/runtime/web-session-tabs-sync/subscriptions/active-session-subscription.ts
 2 src/renderer/src/runtime/web-session-tabs-sync/subscriptions/global-session-subscription.ts

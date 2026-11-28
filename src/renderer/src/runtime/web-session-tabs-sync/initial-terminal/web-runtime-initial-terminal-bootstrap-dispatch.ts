@@ -1,6 +1,5 @@
 import { useAppStore } from '../../../store/index'
 import { createWebRuntimeSessionTerminal } from '../../hosted-terminals/creation/web-runtime-terminal-creation'
-import type { WebRuntimeTerminalCreateOutcome } from '../../hosted-terminals/creation/terminal-create-contracts'
 import {
   beginWebRuntimeInitialTerminalBootstrap,
   endWebRuntimeInitialTerminalBootstrap,
@@ -15,22 +14,29 @@ export async function dispatchWebRuntimeInitialTerminalBootstrap(
   if (!beginWebRuntimeInitialTerminalBootstrap(environmentId, worktreeId)) {
     return false
   }
-  let outcome: WebRuntimeTerminalCreateOutcome
+  let created = false
   try {
-    outcome = await createWebRuntimeSessionTerminal({ worktreeId, environmentId, activate: true })
-  } catch (error) {
-    endWebRuntimeInitialTerminalBootstrap(environmentId, worktreeId)
-    throw error
+    const outcome = await createWebRuntimeSessionTerminal({
+      worktreeId,
+      environmentId,
+      activate: true
+    })
+    created = outcome.status === 'created'
+    return created
+  } finally {
+    settleWebRuntimeInitialTerminalBootstrap(environmentId, worktreeId, created)
   }
-  // RPC/network failures return failed rather than throw; release both shared and caller-local guards.
-  if (outcome.status === 'failed') {
-    endWebRuntimeInitialTerminalBootstrap(environmentId, worktreeId)
-    return false
-  }
-  if (Object.hasOwn(useAppStore.getState().tabsByWorktree, worktreeId)) {
+}
+
+/** A successful create can finish before its first mirrored tab. Keep other seeders out until then. */
+export function settleWebRuntimeInitialTerminalBootstrap(
+  environmentId: string,
+  worktreeId: string,
+  created: boolean
+): void {
+  if (!created || Object.hasOwn(useAppStore.getState().tabsByWorktree, worktreeId)) {
     endWebRuntimeInitialTerminalBootstrap(environmentId, worktreeId)
   } else {
     markWebRuntimeInitialTerminalBootstrapAwaitingMirror(environmentId, worktreeId)
   }
-  return true
 }

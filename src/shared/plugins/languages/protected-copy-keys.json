@@ -1437,6 +1437,7 @@
     "environmentPower.argumentHelp",
     "environmentPower.arguments",
     "environmentPower.autoWake",
+    "environmentPower.autoWakeHelp",
     "environmentPower.back",
     "environmentPower.cancel",
     "environmentPower.check",
