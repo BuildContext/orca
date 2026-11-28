@@ -58,6 +58,11 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     async () => (await import('./host-management/recipe-vm-wake')).RECIPE_VM_WAKE_METHODS,
     { exactNames: ['runtimeEnvironment.wakeRecipeVm'] }
   ),
+  // Power handlers are loaded only when a method in their namespace is dispatched.
+  prefixRpcMethodGroup(
+    ['runtimeEnvironment.power.'],
+    async () => (await import('./host-management/environment-power')).ENVIRONMENT_POWER_METHODS
+  ),
   prefixRpcMethodGroup(
     [],
     async () => (await import('./host-management/environment-doctor')).ENVIRONMENT_DOCTOR_METHODS,

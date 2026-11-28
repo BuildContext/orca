@@ -14,6 +14,8 @@ import type {
 } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { recordRuntimeEnvironmentUsage } from '../../../shared/remote-runtime/host-store/runtime-environment-usage-record'
+import { resolveEnvironment } from '../pairing/environments'
+import { prepareEnvironmentPowerCall } from '../pairing/environment-power-gate'
 import { prepareRecipeVmEnvironmentCall } from '../pairing/recipe-vm-wake-gate'
 import { resolveRemoteConnection } from '../pairing/runtime-remote-pairing'
 import { RuntimeClientError, RuntimeRpcFailureError } from './types'
@@ -46,20 +48,23 @@ export class RemoteRuntimeCompatGate {
     envelope?: RuntimeOrchestrationEnvelope
     requestSelection?: RuntimeRequestSelection
   }): Promise<RuntimeRpcResponse<TResult>> {
-    // A recipe VM's server is gone while the VM sleeps; only the desktop that owns it can wake it.
-    if (
-      this.environmentSelector &&
-      (await prepareRecipeVmEnvironmentCall(
+    if (this.environmentSelector) {
+      const environment = await resolveEnvironment(this.userDataPath, this.environmentSelector)
+      if (
+        (await prepareRecipeVmEnvironmentCall(this.userDataPath, environment, args.method)) ===
+        'reload'
+      ) {
+        // A resume re-pairs the VM's server: this and later requests use the saved pairing.
+        this.connectionAfterWake = await resolveRemoteConnection(
+          this.userDataPath,
+          null,
+          this.environmentSelector
+        )
+      }
+      await prepareEnvironmentPowerCall(
         this.userDataPath,
-        this.environmentSelector,
-        args.method
-      )) === 'reload'
-    ) {
-      // A resume re-pairs the VM's server: this and later requests use the saved pairing.
-      this.connectionAfterWake = await resolveRemoteConnection(
-        this.userDataPath,
-        null,
-        this.environmentSelector
+        environment,
+        (this.connectionAfterWake ?? args.connection).hostPublicKeyB64
       )
     }
     const connection = this.connectionAfterWake ?? args.connection

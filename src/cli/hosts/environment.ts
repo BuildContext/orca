@@ -28,8 +28,12 @@ import {
 import { exchangeCliPairingCode } from '../runtime/pairing/environment-pairing-exchange'
 import { refuseReservedEnvironmentName } from './local-environment-selector'
 import { listEnvironments } from '../../shared/remote-runtime/host-store/runtime-environment-store'
+import { callDesktopEnvironmentPower } from '../runtime/pairing/environment-power-gate'
 
 export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
+  'environment power status': powerCommand('status'),
+  'environment power start': powerCommand('start'),
+  'environment power stop': powerCommand('stop'),
   'host name': async ({ client, flags, json }) => {
     const requestedName = flags.get('name')
     if (requestedName !== undefined && typeof requestedName !== 'string') {
@@ -165,6 +169,39 @@ export const ENVIRONMENT_HANDLERS: Record<string, CommandHandler> = {
       (result: EnvironmentRemoveResult) =>
         `Removed environment ${result.removed.name} (${result.removed.id}).`
     )
+  }
+}
+
+function powerCommand(action: 'status' | 'start' | 'stop'): CommandHandler {
+  return async ({ flags, json }) => {
+    const selector = getRequiredStringFlag(flags, 'environment')
+    if (action === 'stop' && flags.get('acknowledge-all-workspaces') !== true) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        `Stopping ${selector} interrupts sessions in every workspace on the server. Pass --acknowledge-all-workspaces to confirm.`
+      )
+    }
+    const result = await callDesktopEnvironmentPower(getDefaultUserDataPath(), selector, action, {
+      check: flags.get('check') === true,
+      ...(action === 'stop' ? { acknowledgeAllWorkspaces: true } : {})
+    })
+    if ('power' in result && action === 'stop' && result.power?.phase !== 'off') {
+      throw new RuntimeClientError(
+        'runtime_error',
+        `The desktop could not confirm that ${selector} is powered off.`,
+        result
+      )
+    }
+    printResult(localSuccess(result), json, (value) => {
+      if ('opening' in value) {
+        return `${selector}: paired Orca server ready`
+      }
+      if (!value.power) {
+        return `${selector}: power management not configured`
+      }
+      const failure = value.power.failure
+      return `${selector}: ${value.power.phase}${failure ? ` (${failure.stage}: ${failure.reason})` : ''}`
+    })
   }
 }
 

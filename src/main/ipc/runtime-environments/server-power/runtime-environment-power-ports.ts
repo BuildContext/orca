@@ -204,7 +204,10 @@ export const desktopEnvironmentPowerService: EnvironmentPowerService = {
   },
   wake: wakeEnvironmentPower,
   stop: stopEnvironmentPower,
-  check: checkEnvironmentPower
+  check: async (id) => {
+    await reloadEnvironmentPower(id)
+    return entries.get(id)?.controller.check() ?? null
+  }
 }
 
 export async function loadEnvironmentPowerHolds(): Promise<void> {

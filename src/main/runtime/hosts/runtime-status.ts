@@ -70,6 +70,8 @@ import { isRemoteServerUpdaterConfigured } from './management/remote-server-upda
 import { REMOTE_SERVER_UPDATE_CAPABILITY } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { getRecipeVmWaker } from '../workspaces/sleep/recipe-vm-waker-registry'
 import { HOST_RECIPE_VM_WAKE_CAPABILITY } from '../../../shared/remote-runtime/recipe-vm-wake'
+import { getEnvironmentPowerService } from './server-power/environment-power-controller-registry'
+import { HOST_ENVIRONMENT_POWER_CAPABILITY } from '../../../shared/remote-runtime/environment-power/environment-power-contract'
 import { isDesktopBrowserBridgeHostEnabled } from '../desktop-browser-bridge/desktop-browser-bridge-registry'
 import { DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import { darkSwitchRuntimeCapabilities } from '../construction/dark-switch-runtime-capabilities'
@@ -158,6 +160,9 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     }
     if (getRecipeVmWaker()) {
       capabilities.push(HOST_RECIPE_VM_WAKE_CAPABILITY)
+    }
+    if (getEnvironmentPowerService()) {
+      capabilities.push(HOST_ENVIRONMENT_POWER_CAPABILITY)
     }
     if (isDesktopBrowserBridgeHostEnabled()) {
       capabilities.push(DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY)

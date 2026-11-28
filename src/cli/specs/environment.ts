@@ -71,6 +71,31 @@ export const ENVIRONMENT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...LOCAL_COMMAND_FLAGS, 'environment']
   },
   {
+    path: ['environment', 'power', 'status'],
+    summary: 'Show a paired server’s power state from the owning desktop',
+    usage: 'orca environment power status --environment <name-or-id> [--check] [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'environment', 'check'],
+    booleanFlags: ['check'],
+    notes: [
+      'Without --check, reads the last observed state. --check runs the trusted local status command on the owning desktop.'
+    ]
+  },
+  {
+    path: ['environment', 'power', 'start'],
+    summary: 'Ask the owning desktop to start a paired server and wait for Orca',
+    usage: 'orca environment power start --environment <name-or-id> [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'environment']
+  },
+  {
+    path: ['environment', 'power', 'stop'],
+    destructive: true,
+    summary: 'Shut down a paired server, interrupting sessions across all its workspaces',
+    usage:
+      'orca environment power stop --environment <name-or-id> --acknowledge-all-workspaces [--json]',
+    allowedFlags: [...LOCAL_COMMAND_FLAGS, 'environment', 'acknowledge-all-workspaces'],
+    booleanFlags: ['acknowledge-all-workspaces']
+  },
+  {
     path: ['environment', 'rm'],
     destructive: true,
     summary: 'Remove one saved Orca runtime environment',

@@ -5,7 +5,7 @@ import { CLI_AGENT_CALLER_CLIENT_CAPABILITY } from '../../../../shared/remote-ru
 
 export type RpcCallerIdentity =
   /** The `orca` CLI over the runtime socket, and the in-process bridges that relay it. */
-  | { kind: 'local-cli' }
+  | { kind: 'local-cli'; inferred?: true }
   /** All local IPC windows share identity across reload and app restart. */
   | { kind: 'desktop' }
   /** A paired phone or remote desktop, by its device subject, which survives credential rotation.
@@ -41,7 +41,7 @@ export function resolveRpcCallerIdentity(
       ? { kind: 'paired-device', deviceId, agent: true }
       : { kind: 'paired-device', deviceId }
   }
-  return transport?.clientKind === undefined ? { kind: 'local-cli' } : undefined
+  return transport?.clientKind === undefined ? { kind: 'local-cli', inferred: true } : undefined
 }
 
 /** Permanent durable-ledger keys: existing CLI and device rows must remain addressable across versions. */
