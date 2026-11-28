@@ -4,6 +4,7 @@ import {
 } from '../../project/groups/project-group-order-capability'
 import { EMULATOR_RUNTIME_CAPABILITIES } from './emulator-runtime-capabilities'
 import { ACCOUNT_RUNTIME_CAPABILITIES } from './account-runtime-capabilities'
+import type { HOST_ENVIRONMENT_POWER_CAPABILITY } from '../environment-power/environment-power-contract'
 import * as agentLaunchCapabilities from '../../agent-launch/contracts/agent-launch-runtime-capability'
 import {
   AGENT_SESSION_BOUNDARY_RUNTIME_CAPABILITY,
@@ -106,7 +107,10 @@ export const RUNTIME_CAPABILITIES = /* @__PURE__ */ (() =>
     MCP_SERVERS_RUNTIME_CAPABILITY
   ] as const)()
 
-export type RuntimeCapability = (typeof RUNTIME_CAPABILITIES)[number] | (string & {})
+export type RuntimeCapability =
+  | (typeof RUNTIME_CAPABILITIES)[number]
+  | typeof HOST_ENVIRONMENT_POWER_CAPABILITY
+  | (string & {})
 
 // COMPAT(mobileProtocolAliases): added 2026-05-15 for mobile builds that
 // still read desktop/mobile names; remove once mobile reads runtime names.

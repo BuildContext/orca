@@ -590,6 +590,11 @@ import {
 } from './host-management/agent-cli-update-params'
 import { EnvironmentDoctorParams } from './host-management/environment-doctor-params'
 import {
+  EnvironmentPowerStatusParams,
+  EnvironmentPowerStopParams,
+  EnvironmentPowerWakeParams
+} from './host-management/environment-power-params'
+import {
   ManagedRuntimeAgentParams,
   ManagedRuntimeCancelParams
 } from './host-management/managed-runtime-install-params'
@@ -2187,6 +2192,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'runtime.clientCapabilities.update': ClientCapabilitiesUpdate,
   'runtime.clientEvents.subscribe': ClientEventsSubscribeParams,
   'runtime.clientEvents.unsubscribe': ClientEventsUnsubscribeParams,
+  'runtimeEnvironment.power.status': EnvironmentPowerStatusParams,
+  'runtimeEnvironment.power.stop': EnvironmentPowerStopParams,
+  'runtimeEnvironment.power.wake': EnvironmentPowerWakeParams,
   'runtimeEnvironment.wakeRecipeVm': RecipeVmWakeParams,
   'session.readTerminalScrollback': SessionReadTerminalScrollbackParams,
   'session.tabs.activate': BotLinkActivateTab,

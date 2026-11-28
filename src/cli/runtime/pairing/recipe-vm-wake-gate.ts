@@ -10,7 +10,7 @@ import {
   recipeVmWakeIntentFor
 } from '../../../shared/remote-runtime/recipe-vm-wake'
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { resolveEnvironment } from './environments'
+import type { KnownRuntimeEnvironment } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { readMetadata } from '../profile/metadata'
 import { sendRequest } from '../connection/transport'
 import { RuntimeClientError } from '../connection/types'
@@ -32,12 +32,11 @@ export type DesktopRecipeVmWake = 'up' | 'unsupported' | 'still-waking'
  */
 export async function prepareRecipeVmEnvironmentCall(
   userDataPath: string,
-  environmentSelector: string,
+  environment: KnownRuntimeEnvironment,
   method: string,
   askDesktopToWake: (environmentId: string) => Promise<DesktopRecipeVmWake> = (environmentId) =>
     askDesktopToWakeRecipeVm(userDataPath, environmentId)
 ): Promise<'unchanged' | 'reload'> {
-  const environment = await resolveEnvironment(userDataPath, environmentSelector)
   const vm = findEnvironmentEphemeralVmRuntime(userDataPath, environment)
   if (!vm) {
     return 'unchanged'

@@ -84,6 +84,8 @@ import { isRemoteServerUpdaterConfigured } from './management/remote-server-upda
 import { REMOTE_SERVER_UPDATE_CAPABILITY } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { getRecipeVmWaker } from '../workspaces/sleep/recipe-vm-waker-registry'
 import { HOST_RECIPE_VM_WAKE_CAPABILITY } from '../../../shared/remote-runtime/recipe-vm-wake'
+import { getEnvironmentPowerService } from './server-power/environment-power-controller-registry'
+import { HOST_ENVIRONMENT_POWER_CAPABILITY } from '../../../shared/remote-runtime/environment-power/environment-power-contract'
 import { isDesktopBrowserBridgeHostEnabled } from '../desktop-browser-bridge/desktop-browser-bridge-registry'
 import { DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY } from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import { darkSwitchRuntimeCapabilities } from '../construction/dark-switch-runtime-capabilities'
@@ -130,6 +132,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
     const hasGoogleConnect = hasGoogleConnectInstalled()
     const hasManagedServer = Boolean(getManagedServerActions())
     const hasRecipeVmWaker = Boolean(getRecipeVmWaker())
+    const hasEnvironmentPower = Boolean(getEnvironmentPowerService())
     const desktopBrowserBridge = isDesktopBrowserBridgeHostEnabled()
     const olderUnreadHost = process.env.ORCA_E2E_OLDER_UNREAD_HOST === '1'
     const mobileWebBundle = hasValidBundledMobileWebBundle()
@@ -155,6 +158,7 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       (hasGoogleConnect ? 1 << 17 : 0) |
       (hasManagedServer ? 1 << 18 : 0) |
       (hasRecipeVmWaker ? 1 << 19 : 0) |
+      (hasEnvironmentPower ? 1 << 23 : 0) |
       (desktopBrowserBridge ? 1 << 20 : 0) |
       (olderUnreadHost ? 1 << 21 : 0) |
       (mobileWebBundle ? 1 << 22 : 0)
@@ -230,6 +234,9 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       }
       if (hasRecipeVmWaker) {
         capabilities.push(HOST_RECIPE_VM_WAKE_CAPABILITY)
+      }
+      if (hasEnvironmentPower) {
+        capabilities.push(HOST_ENVIRONMENT_POWER_CAPABILITY)
       }
       if (desktopBrowserBridge) {
         capabilities.push(DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY)

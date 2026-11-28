@@ -497,8 +497,14 @@ Remote runtime environments:
 ```bash
 orca environment add --name work-laptop --pairing-code "orca://pair?code=..." --json
 orca environment list --json
+orca environment power status --environment <selector> --json
+orca environment power status --environment <selector> --check
+orca environment power start --environment <selector>
+orca environment power stop --environment <selector> --acknowledge-all-workspaces
 orca environment rm --environment <selector> --json
 ```
+
+Power commands use the desktop that owns the pairing; the CLI never runs provider programs itself. `status` reads the last observation unless you pass `--check`. `start` waits for the paired Orca server to answer. `stop` affects sessions in every workspace on that server. Configure and approve the commands in [Remote Orca Servers](/docs/remote-servers#manage-a-server-that-powers-down).
 
 Agent status hooks:
 

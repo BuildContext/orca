@@ -11,6 +11,8 @@ export const ENVIRONMENT_POWER_WAKE_METHOD = 'runtimeEnvironment.power.wake'
 export const ENVIRONMENT_POWER_STOP_METHOD = 'runtimeEnvironment.power.stop'
 export const ENVIRONMENT_POWER_STATUS_METHOD = 'runtimeEnvironment.power.status'
 
+export type EnvironmentPowerOpening = 'up' | 'slept' | 'waking' | 'wake-failed'
+
 /** Deliberately provider-independent: these errors also reach the CLI and paired phones. */
 export function runtimeHostPowerRefusal(power: RuntimeHostPower): RemoteRuntimeClientError | null {
   if (power.consent !== 'granted' || !isRuntimeHostPowerHeld(power.phase)) {

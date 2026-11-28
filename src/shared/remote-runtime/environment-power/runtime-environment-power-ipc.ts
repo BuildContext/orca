@@ -1,8 +1,8 @@
 import type { EnvironmentPowerConfig } from '../host-store/runtime-environment-power-records'
 import type { RuntimeHostPower } from '../host-status/runtime-host-power'
+import type { EnvironmentPowerOpening } from './environment-power-contract'
 
 type PowerTarget = { environmentId: string }
-type PowerOpening = 'up' | 'slept' | 'waking' | 'wake-failed'
 
 /** Echo this descriptor from the preview; do not look up a fresh pairing after consent. */
 export type EnvironmentPowerConfigDescriptor = PowerTarget & {
@@ -33,7 +33,7 @@ export type RuntimeEnvironmentPowerApi = {
   }) => Promise<RuntimeHostPower>
   removePowerConfig: (args: { descriptor: EnvironmentPowerConfigDescriptor }) => Promise<void>
   checkPower: (args: PowerTarget) => Promise<{ power: RuntimeHostPower; localDetail?: string }>
-  powerOn: (args: PowerTarget) => Promise<PowerOpening>
+  powerOn: (args: PowerTarget) => Promise<EnvironmentPowerOpening>
   powerOff: (args: PowerTarget & { acknowledgeAllWorkspaces: true }) => Promise<RuntimeHostPower>
-  openPowered: (args: PowerTarget) => Promise<PowerOpening>
+  openPowered: (args: PowerTarget) => Promise<EnvironmentPowerOpening>
 }
