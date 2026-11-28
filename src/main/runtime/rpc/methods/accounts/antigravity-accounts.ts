@@ -148,6 +148,8 @@ const agySignInHost = (runtime: OrcaRuntimeService): AntigravityChatSignInHost =
   },
   signedIn: async (intent) => {
     forgetAgyLogin(runtime)
+    // Signing in may have created the store agy keeps its login in.
+    watchAgyLoginChanges()
     if (intent === 'changeAccount') {
       await saveCurrentAgyLogin()
     }
