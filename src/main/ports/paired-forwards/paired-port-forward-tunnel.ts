@@ -100,6 +100,7 @@ export class PairedPortForwardTunnel {
       throw new Error('Port forward outbound memory admission failed')
     }
     const transport = new PairedRuntimeBrowserNetworkTransport({
+      environmentId: this.environmentId,
       connection,
       attach: {
         method: 'network.portForward',

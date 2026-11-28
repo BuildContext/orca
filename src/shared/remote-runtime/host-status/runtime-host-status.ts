@@ -1,3 +1,4 @@
+import type { RuntimeHostHold } from './runtime-host-hold'
 import type { RemoteRuntimeSharedConnectionDiagnostics } from '../control/remote-runtime-shared-control-types'
 import type { RuntimeRpcFailure, RuntimeRpcResponse } from '../rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../session-graph/runtime-session-contracts'
@@ -20,6 +21,7 @@ export type RuntimeHostStatusSnapshot = {
   verification: 'checking' | 'verified' | 'unavailable' | 'blocked'
   /** Set only while a refused status probe holds `verification` at blocked. */
   blockedReason?: RuntimeHostBlockedReason
+  hold?: RuntimeHostHold
   transport: 'unknown' | 'connecting' | 'ready' | 'disconnected'
   remoteControl?: RemoteRuntimeSharedConnectionDiagnostics | null
   retired?: true

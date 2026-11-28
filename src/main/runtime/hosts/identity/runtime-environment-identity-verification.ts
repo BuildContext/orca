@@ -7,6 +7,8 @@ import { verifyRemotePairingRuntimeStatus } from '../../../../shared/remote-runt
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
+import type { RuntimeRequestGuard } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { prepareRuntimeHostDial } from '../runtime-host-admission'
 
 export const RUNTIME_IDENTITY_MISMATCH_MESSAGE =
   'The endpoint does not match this paired runtime identity.'
@@ -21,7 +23,8 @@ export function verifyRuntimeEnvironmentIdentity(
       ...(options.endpoint ? { endpoint: options.endpoint } : {})
     },
     environment,
-    options.signal
+    options.signal,
+    () => prepareRuntimeHostDial(environment.id)
   )
 }
 
@@ -29,7 +32,8 @@ export function verifyRuntimeEnvironmentIdentity(
 export async function verifyRuntimePairingIdentity(
   connection: PairedRuntimeConnection,
   expected: Pick<KnownRuntimeEnvironment, 'runtimeId' | 'pairedDeviceId'>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  prepareGuard?: RuntimeRequestGuard
 ) {
   signal?.throwIfAborted()
   const response = await sendRemoteRuntimeRequestOnSocket<RuntimeStatus>(
@@ -42,7 +46,9 @@ export async function verifyRuntimePairingIdentity(
     signal,
     ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
     undefined,
-    undefined
+    undefined,
+    undefined,
+    prepareGuard
   )
   signal?.throwIfAborted()
   if (!response.ok) {

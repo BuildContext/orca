@@ -6,6 +6,7 @@ import { listEphemeralVmRuntimes } from '../../shared/remote-runtime/ephemeral-v
 import type { EphemeralVmRuntimeRecord } from '../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { isRuntimeOwnedSshTargetId } from '../../shared/execution-host/execution-host'
 import { resolveEnvironment } from '../../shared/remote-runtime/host-store/runtime-environment-store'
+import type { KnownRuntimeEnvironment } from '../../shared/remote-runtime/host-catalog/runtime-environments'
 import { getRecipeVmWaker } from '../runtime/workspaces/sleep/recipe-vm-waker-registry'
 import { getRuntimeOwnedSshTargetId } from '../ssh/targets/ssh-target-runtime-ownership'
 
@@ -27,30 +28,28 @@ function isVmAsleep(vm: EphemeralVmRuntimeRecord & { workspaceId: string }): boo
 
 /** Whether the server behind this environment is a recipe VM that is asleep. Never throws: an
  *  unknown environment or unreadable VM record must not strand a server that may be up. */
-export async function prepareRecipeVmEnvironmentSleepCheck(
+async function prepareRecipeVmEnvironmentSleepCheck(
   userDataPath: string,
   environmentId: string
 ): Promise<() => boolean> {
   try {
     const environment = await resolveEnvironment(userDataPath, environmentId)
-    return () => {
-      try {
-        const vm = findEnvironmentEphemeralVmRuntime(userDataPath, environment)
-        return vm ? isVmAsleep(vm) : false
-      } catch {
-        return false
-      }
-    }
+    return () => isRecipeVmEnvironmentAsleep(userDataPath, environment)
   } catch {
     return () => false
   }
 }
 
-export async function isRecipeVmEnvironmentAsleep(
+export function isRecipeVmEnvironmentAsleep(
   userDataPath: string,
-  environmentId: string
-): Promise<boolean> {
-  return (await prepareRecipeVmEnvironmentSleepCheck(userDataPath, environmentId))()
+  environment: KnownRuntimeEnvironment
+): boolean {
+  try {
+    const vm = findEnvironmentEphemeralVmRuntime(userDataPath, environment)
+    return vm ? isVmAsleep(vm) : false
+  } catch {
+    return false
+  }
 }
 
 /** Where desktop main keeps its VM and environment stores; unset on a host that holds no VMs. */

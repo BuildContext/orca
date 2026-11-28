@@ -14,6 +14,7 @@ import type {
   RemoteRuntimeTransportSubscriptionCallbacks
 } from '../../../../shared/remote-runtime/requests/remote-runtime-subscription-contract'
 import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
+import { prepareRuntimeHostDial } from '../../../runtime/hosts/runtime-host-admission'
 import { createBrowserClientHostAttachRequest } from '../lifecycle/browser-client-host-attach-request'
 import { sameBrowserClientHostLeaseAuthority } from '../commands/browser-client-host-command-authority'
 import type { PairedRuntimeBrowserHostLeaseOptions } from './paired-runtime-browser-host-lease-options'
@@ -63,6 +64,11 @@ export class PairedRuntimeBrowserHostLeaseConnection {
     try {
       let subscription: RemoteRuntimeTransportSubscription
       try {
+        const admit = await prepareRuntimeHostDial(this.options.lease.environmentId)
+        if (!this.active) {
+          throw new Error('Browser host lease closed during startup')
+        }
+        admit()
         subscription = await subscribeRemoteRuntimeTransport(
           this.options.lease.connection,
           'browser.clientHost.attach',
@@ -107,9 +113,7 @@ export class PairedRuntimeBrowserHostLeaseConnection {
       return
     }
     this.closed = true
-    if (this.subscription) {
-      this.rejectReady(error)
-    }
+    this.rejectReady(error)
     this.clearReadyTimeout()
     this.subscription?.close()
     this.subscription = null

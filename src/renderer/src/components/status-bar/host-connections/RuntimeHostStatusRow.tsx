@@ -149,6 +149,7 @@ export function RuntimeHostStatusRow({
   label,
   state,
   detail,
+  holdReason,
   diagnostics,
   blocked,
   onConnect,
@@ -158,6 +159,7 @@ export function RuntimeHostStatusRow({
   label: string
   state: RuntimeHostConnectionState
   detail?: string
+  holdReason?: string
   diagnostics?: RemoteRuntimeSharedConnectionDiagnostics | null
   /** Set when the host refused this client; its copy replaces the transport state. */
   blocked?: (RuntimeHostBlockedCopy & { recovery: RuntimeHostBlockedRecovery | null }) | null
@@ -182,7 +184,7 @@ export function RuntimeHostStatusRow({
       : runtimeActionLabel(state, t)
   const transportAction = isConnectedRuntimeHostState(state) ? onDisconnect : onConnect
   const action = repairs ? onRecover : transportAction
-  const hasSubmenu = Boolean(detail || blocked)
+  const hasSubmenu = !holdReason && Boolean(detail || blocked)
 
   const handleAction = useCallback(async () => {
     if (repairs) {
@@ -233,7 +235,7 @@ export function RuntimeHostStatusRow({
   const failureExplanation = blocked ? blocked.explanation : runtimeFailureExplanation(state, t)
   const dotColor = blocked ? 'bg-destructive' : runtimeDotColor(state)
   const statusTone = blocked ? 'text-destructive' : runtimeStatusTone(state)
-  const showSpinner = !blocked && (state === 'checking' || state === 'reconnecting')
+  const showSpinner = !holdReason && !blocked && (state === 'checking' || state === 'reconnecting')
 
   const rowDetails = (
     <>
@@ -247,7 +249,9 @@ export function RuntimeHostStatusRow({
           <span aria-hidden="true">·</span>
           <span className={`inline-flex min-w-0 items-center gap-1 ${statusTone}`}>
             {showSpinner ? <Loader2 className="size-2.5 shrink-0 animate-spin" /> : null}
-            <span className="truncate">{blocked?.label ?? runtimeStatusLabel(state, t)}</span>
+            <span className="truncate">
+              {holdReason ?? blocked?.label ?? runtimeStatusLabel(state, t)}
+            </span>
           </span>
         </div>
       </div>

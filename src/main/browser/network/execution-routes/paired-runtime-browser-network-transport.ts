@@ -8,6 +8,7 @@ import type {
 } from '../../../../shared/remote-runtime/requests/remote-runtime-subscription-contract'
 import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
 import { BROWSER_NETWORK_TUNNEL_WINDOW_V2_CAPABILITY } from '../../../../shared/browser/runtime/browser-runtime-capabilities'
+import { prepareRuntimeHostDial } from '../../../runtime/hosts/runtime-host-admission'
 import { BrowserNetworkTunnelClient } from '../tunnels/browser-network-tunnel-client'
 import type { BrowserNetworkTunnelOutboundMemoryLease } from '../tunnels/browser-network-tunnel-outbound-memory-budget'
 import {
@@ -28,6 +29,7 @@ export type PairedRuntimeTunnelAttach = {
 }
 
 type PairedRuntimeBrowserNetworkTransportOptions = {
+  environmentId: string
   connection: PairedRuntimeConnection
   attach: PairedRuntimeTunnelAttach
   timeoutMs: number
@@ -98,6 +100,11 @@ export class PairedRuntimeBrowserNetworkTransport {
     this.rejectReady = rejectReady
     let readyTimeout: ReturnType<typeof setTimeout> | null = null
     try {
+      const admit = await prepareRuntimeHostDial(this.options.environmentId)
+      if (this.closed) {
+        throw new Error('Browser network route closed during startup')
+      }
+      admit()
       const subscription = await subscribeRemoteRuntimeTransport(
         this.options.connection,
         this.options.attach.method,

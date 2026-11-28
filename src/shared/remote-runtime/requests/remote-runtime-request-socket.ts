@@ -160,8 +160,6 @@ export async function sendRemoteRuntimeRequestOnSocket<TResult>(
       }
 
       const finishError = (error: Error): void => finish({ ok: false, error })
-      const finishResponse = (response: RuntimeRpcResponse<TResult>): void =>
-        finish({ ok: true, response })
 
       let preparingSend = false
       function sendRequestedRpc(status?: unknown): void {
@@ -221,7 +219,7 @@ export async function sendRemoteRuntimeRequestOnSocket<TResult>(
         sendRequestedRpc,
         refreshTimeout,
         finishError,
-        finishResponse
+        finishResponse: (response) => finish({ ok: true, response })
       })
 
       signal?.addEventListener('abort', onAbort, { once: true })
@@ -317,7 +315,8 @@ export async function sendRemoteRuntimeRequestOnSocket<TResult>(
             clientCapabilities,
             undefined,
             undefined,
-            handshake
+            handshake,
+            prepareGuard
           )
       })
   return await dialed.finally(() => releaseRemoteRuntimePreparedRequest(pendingRequest))

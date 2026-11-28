@@ -4,6 +4,8 @@ import {
   type RuntimeEnvironmentSetupFailure,
   runtimeEnvironmentSetupFailure
 } from '../../../../shared/remote-runtime/host-catalog/runtime-environment-subscription-setup'
+import { runtimeHostTransportHold } from '../../../runtime/hosts/runtime-host-admission'
+import { assertRuntimeHostAdmitted } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
 import { assertCrewSourceCurrent } from '../subscriptions/runtime-environment-subscription-setup'
 import { getPreferredPairedRuntimeConnection } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { desktopRuntimeClientCapabilities } from '../connections/runtime-environment-shared-control-policy'
@@ -128,6 +130,7 @@ export async function subscribeRuntimeEnvironment(
   // Initial connection failures reject; midstream errors use onError above.
   const connect = async (): Promise<RemoteRuntimeTransportSubscription> => {
     try {
+      assertRuntimeHostAdmitted(runtimeHostTransportHold(userDataPath, environment))
       if (shouldRouteSubscriptionBySupport(method)) {
         return await subscribeSupportRoutedRuntimeEnvironment({
           userDataPath,

@@ -6,12 +6,9 @@ import { isRuntimeEnvironmentCapabilityPaused } from './runtime-environment-capa
 import { isRuntimeEnvironmentManuallyDisconnected } from '../connectivity/runtime-environment-manual-disconnect'
 import { handleSharedControlRefusal } from '../pairing/runtime-environment-pairing-refusal-registry'
 import { traceSharedControlSocketClose } from '../status/runtime-environment-control-socket-close-trace'
-import { prepareRecipeVmServerSleepCheck } from '../../../ephemeral-vm/recipe-vm-asleep'
+import { prepareRuntimeHostHold } from '../../../runtime/hosts/runtime-host-admission'
 import { isWslOrcadEnvironmentId } from '../../../wsl/orcad/wsl-orcad-environment-id'
-import {
-  isWslHostIdleStopped,
-  noteWslHostIdleStop
-} from '../../../wsl/host-lifecycle/wsl-host-idle-stop'
+import { noteWslHostIdleStop } from '../../../wsl/host-lifecycle/wsl-host-idle-stop'
 
 /** When a shared control socket may reconnect, who answers a refused token, and where closes go. */
 export function sharedControlEnvironmentPolicy(
@@ -21,9 +18,8 @@ export function sharedControlEnvironmentPolicy(
   | 'clientCapabilities'
   | 'isManuallyDisconnected'
   | 'isCapabilityPaused'
-  | 'isIdleStopped'
   | 'onIdleStop'
-  | 'prepareSleepCheck'
+  | 'prepareHostHold'
   | 'onAuthenticationRejected'
   | 'onSocketClosed'
 > {
@@ -34,11 +30,10 @@ export function sharedControlEnvironmentPolicy(
     // Only a WSL host has a wake for its hold; any other server's idle-stop close is a plain close.
     ...(isWslOrcadEnvironmentId(environmentId)
       ? {
-          isIdleStopped: () => isWslHostIdleStopped(environmentId),
           onIdleStop: () => noteWslHostIdleStop(environmentId)
         }
       : {}),
-    prepareSleepCheck: () => prepareRecipeVmServerSleepCheck(environmentId),
+    prepareHostHold: () => prepareRuntimeHostHold(environmentId, 'shared-control'),
     onAuthenticationRejected: () => handleSharedControlRefusal(environmentId),
     onSocketClosed: (record) => traceSharedControlSocketClose(environmentId, record)
   }

@@ -47,6 +47,8 @@ import {
 import { broadcastSshState } from '../../ssh/ssh-renderer-broadcast'
 import { restoreManagedHostPortForwards } from '../../ssh/ssh-managed-port-forward-restore'
 import { recipeVmWakeIntentFor } from '../../../../shared/remote-runtime/recipe-vm-wake'
+import { assertRuntimeHostAdmitted } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
+import { runtimeHostTransportHold } from '../../../runtime/hosts/runtime-host-admission'
 import { prepareRecipeVm } from './runtime-environment-recipe-vm-wake'
 
 /** `wslStart: 'never'` serves a WSL host only while it runs: a paired phone never boots a distro.
@@ -90,6 +92,7 @@ export async function prepareManagedRuntimeRequest(
     preparation?.recipeVmHoldMs,
     signal
   )
+  assertRuntimeHostAdmitted(runtimeHostTransportHold(userDataPath, environment))
   const host = classifyRuntimeEnvironmentHost(environment)
   switch (host.kind) {
     case 'wsl':
