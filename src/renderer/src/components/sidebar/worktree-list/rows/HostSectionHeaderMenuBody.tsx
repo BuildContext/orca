@@ -1,3 +1,4 @@
+import { useHostServerPowerMenu } from './use-host-server-power-menu'
 import React, { useCallback, useState } from 'react'
 import {
   AlertTriangle,
@@ -90,6 +91,7 @@ export function HostSectionHeaderMenuBody({
 
   const parsedHost = parseExecutionHostId(row.hostId)
   const runtimeEnvironmentId = parsedHost?.kind === 'runtime' ? parsedHost.environmentId : null
+  const power = useHostServerPowerMenu(runtimeEnvironmentId, row.label)
   const repairRoute = useAppStore((s) => {
     const environment = s.runtimeEnvironments.find((entry) => entry.id === runtimeEnvironmentId)
     return environment ? runtimePairingRepairRoute(environment) : 'access-link'
@@ -273,7 +275,8 @@ export function HostSectionHeaderMenuBody({
             {t('auto.components.sidebar.HostSectionHeaderMenu.59b553e2aa', 'Disconnect')}
           </DropdownMenuItem>
         )}
-        {model.actions.includes('runtime-check-connection') && (
+        {power.items}
+        {!power.held && model.actions.includes('runtime-check-connection') && (
           <DropdownMenuItem onSelect={() => void handleCheckConnection()}>
             <RefreshCw className="size-3.5" />
             {t('auto.components.sidebar.HostSectionHeaderMenu.2d3e4f5a6b', 'Check connection')}
@@ -297,6 +300,7 @@ export function HostSectionHeaderMenuBody({
           </>
         )}
       </DropdownMenuContent>
+      {power.dialog}
       <HostRenameDialog
         open={renameOpen}
         onOpenChange={setRenameOpen}

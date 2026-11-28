@@ -1,6 +1,9 @@
 import {
   ArrowUpCircle,
   Info,
+  Power,
+  PowerOff,
+  Settings2,
   RefreshCw,
   Server,
   ServerOff,
@@ -29,6 +32,12 @@ type RuntimeServerRowMenuProps = {
   connectDisabled: boolean
   /** Managed-server lifecycle items, placed between setup and removal. */
   managedItems?: React.ReactNode
+  powerMenu?: {
+    open: () => void
+    start?: () => void
+    stop?: () => void
+    busy: boolean
+  }
   onUpdate: () => void
   onConnect: () => void
   onDisconnect: () => void
@@ -50,6 +59,7 @@ export function RuntimeServerRowMenuItems({
   isBusy,
   connectDisabled,
   managedItems,
+  powerMenu,
   onUpdate,
   onConnect,
   onDisconnect,
@@ -87,6 +97,27 @@ export function RuntimeServerRowMenuItems({
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />
+      {powerMenu ? (
+        <>
+          <DropdownMenuItem onSelect={powerMenu.open}>
+            <Settings2 />
+            {t('environmentPower.settingsMenu', 'Power…')}
+          </DropdownMenuItem>
+          {powerMenu.start ? (
+            <DropdownMenuItem disabled={powerMenu.busy} onSelect={powerMenu.start}>
+              <Power />
+              {t('environmentPower.start', 'Start')}
+            </DropdownMenuItem>
+          ) : null}
+          {powerMenu.stop ? (
+            <DropdownMenuItem disabled={powerMenu.busy} onSelect={powerMenu.stop}>
+              <PowerOff />
+              {t('environmentPower.stop', 'Stop')}
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuSeparator />
+        </>
+      ) : null}
       {sshAccessLinked !== null ? (
         <DropdownMenuItem onSelect={onSshAccess}>
           <Waypoints />

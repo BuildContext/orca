@@ -9,6 +9,7 @@ import {
   type RuntimeEnvironmentStatus
 } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type { RuntimeHostPower } from '../../../../../../shared/remote-runtime/host-status/runtime-host-power'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { runtimeHostConnectionStateForEntry } from '@/runtime/hosts/connections/runtime-host-connection-state'
@@ -25,6 +26,7 @@ import {
 } from '../catalog/runtime-environment-host-details'
 
 export type RuntimeServerRowState = {
+  power?: RuntimeHostPower
   effectiveDetails: RuntimeHostDetails | undefined
   connectionState: RuntimeServerConnectionState
   isReachable: boolean
@@ -96,6 +98,7 @@ export function useRuntimeServerRowState(
   const compatibilityBlocked =
     !accessRevoked && !serverReplaced && effectiveDetails?.compatibility?.kind === 'blocked'
   return {
+    power: snapshot?.power,
     effectiveDetails,
     connectionState,
     isReachable,
