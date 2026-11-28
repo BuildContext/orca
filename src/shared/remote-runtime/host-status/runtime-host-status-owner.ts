@@ -18,6 +18,7 @@ type Waiter = {
 type StatusOwnerOptions = {
   environmentId: string
   pairingRevision: number
+  power?: RuntimeHostStatusSnapshot['power']
   persistent?: boolean
   hold?: () => RuntimeHostStatusSnapshot['hold'] | null
   request: (signal: AbortSignal) => Promise<RuntimeHostStatusResponse>
@@ -48,6 +49,7 @@ export class RuntimeHostStatusOwner {
     this.snapshot = {
       environmentId: options.environmentId,
       pairingRevision: options.pairingRevision,
+      ...(options.power ? { power: options.power, hold: options.hold?.() ?? undefined } : {}),
       sequence: ++publicationSequence,
       checkedAt: 0,
       status: null,
@@ -58,6 +60,12 @@ export class RuntimeHostStatusOwner {
 
   read(): RuntimeHostStatusSnapshot {
     return this.snapshot
+  }
+
+  setPower(power: RuntimeHostStatusSnapshot['power']): void {
+    if (this.snapshot.power !== power) {
+      this.update({ power, hold: this.options.hold?.() ?? undefined })
+    }
   }
 
   activate(): void {
@@ -308,7 +316,10 @@ export class RuntimeHostStatusOwner {
     const keepReason = blockedReason && next.verification === 'blocked' && !next.retired
     this.snapshot = {
       ...next,
-      ...(hold && next.verification === 'unavailable' && !next.retired ? { hold } : {}),
+      ...(hold &&
+      (hold.source === 'server-power' || (next.verification === 'unavailable' && !next.retired))
+        ? { hold }
+        : {}),
       ...(keepReason ? { blockedReason } : {}),
       sequence: ++publicationSequence
     }

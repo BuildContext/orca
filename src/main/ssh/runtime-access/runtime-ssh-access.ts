@@ -1,3 +1,5 @@
+import { runtimeHostTransportHold } from '../../runtime/hosts/runtime-host-admission'
+import { assertRuntimeHostAdmitted } from '../../../shared/remote-runtime/host-status/runtime-host-hold'
 import {
   RuntimeSshAccessLinkRequestSchema,
   RuntimeSshAccessUnlinkRequestSchema,
@@ -146,6 +148,7 @@ export async function linkRuntimeSshAccess(
         await options.invalidateTransport?.(environmentId)
         return redactRuntimeEnvironment(await resolveEnvironment(userDataPath, environmentId))
       }
+      assertRuntimeHostAdmitted(runtimeHostTransportHold(userDataPath, environment))
       const prepared = await prepareRuntimeEnvironmentSshAccessLink(userDataPath, {
         expectedEnvironment: environment,
         requestId: args.requestId,
@@ -162,6 +165,7 @@ export async function linkRuntimeSshAccess(
       let linkCommitted = false
       try {
         options.signal?.throwIfAborted()
+        assertRuntimeHostAdmitted(runtimeHostTransportHold(userDataPath, environment))
         const claimed = requireFence(claims, environmentId, fence)
         // A cancel drops the pending connect, which frees both lifecycle queues behind it.
         const cancelConnect = (): void =>

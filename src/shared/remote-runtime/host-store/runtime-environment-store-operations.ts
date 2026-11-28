@@ -27,6 +27,7 @@ import {
   RuntimeEnvironmentStoreError,
   remoteServerPairingStoreError
 } from './runtime-environment-store-records'
+import { executeEnvironmentPowerCommand } from './runtime-environment-power-operations'
 import { writeRuntimeEnvironmentSidecarEntry } from './runtime-environment-sidecar'
 import { findCollidingEnvironmentName } from '../host-catalog/runtime-environment-name-collision'
 import {
@@ -148,6 +149,15 @@ export function removeEnvironment(userDataPath: string, selector: string): Known
   writeEnvironmentStore(userDataPath, { version: 1, environments: remaining })
   // A leftover entry would read as stale anyway; dropping it keeps the sidecar from growing.
   writeRuntimeEnvironmentSidecarEntry(userDataPath, remaining, persisted, null)
+  try {
+    executeEnvironmentPowerCommand({
+      operation: 'removeEnvironmentPower',
+      args: [userDataPath, { environmentId: environment.id, createdAt: environment.createdAt }]
+    })
+  } catch {
+    // An unreadable power file must not prevent unpairing; the deleted binding is already inert.
+    console.warn('Could not clean up the removed environment’s power record')
+  }
   return environment
 }
 

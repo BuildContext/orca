@@ -26,6 +26,7 @@ export const ENVIRONMENT_STORE_READ_OPERATIONS = new Set<EnvironmentStoreCommand
   'resolveEnvironmentPairingOffer',
   'findWslHostDeployment',
   'readEnvironmentStoreRecords',
+  'readEnvironmentPower',
   'readWslHostDeployments'
 ])
 

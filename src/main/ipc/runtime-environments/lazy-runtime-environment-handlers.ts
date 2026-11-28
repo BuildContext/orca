@@ -6,6 +6,7 @@ import {
 } from '../../runtime/hosts/management/managed-server-actions-registry'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { clearPublishedManagedServer } from '../ssh/ssh-renderer-broadcast'
+import { RUNTIME_ENVIRONMENT_POWER_HANDLER_CHANNELS } from './runtime-environment-handler-channels'
 
 export type LazyRuntimeEnvironmentHandlersOptions = {
   store: Store
@@ -73,6 +74,13 @@ export function registerLazyRuntimeEnvironmentHandlers(
       )
     }
   )
+
+  registerLazyIpcHandleGroup(RUNTIME_ENVIRONMENT_POWER_HANDLER_CHANNELS, async (ipc) => {
+    // Provider settings and their process runner stay off the normal desktop startup path.
+    const { registerRuntimeEnvironmentPowerHandlers } =
+      await import('./server-power/runtime-environment-power-handlers')
+    registerRuntimeEnvironmentPowerHandlers(getUserDataPath, ipc)
+  })
 
   ipcMain.removeHandler('runtimeEnvironments:retryConnectionsNow')
   registerLazyIpcHandleGroup(['runtimeEnvironments:retryConnectionsNow'], async (ipc) => {

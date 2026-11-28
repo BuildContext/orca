@@ -5,6 +5,7 @@ import * as core3 from './runtime-environment-wsl-host-operations'
 import * as core4 from './runtime-environment-resume-pairing-operations'
 import * as core5 from './runtime-environment-store-records'
 import * as core6 from './wsl-host-deployment-store'
+import { executeEnvironmentPowerCommand } from './runtime-environment-power-operations'
 import type {
   EnvironmentStoreCommand,
   EnvironmentStoreSuccess
@@ -128,5 +129,10 @@ export function executeEnvironmentStoreCommand(
       }
     case 'readWslHostDeployments':
       return { operation: command.operation, value: core6.readWslHostDeployments(...command.args) }
+    case 'readEnvironmentPower':
+    case 'saveEnvironmentPowerConfig':
+    case 'setEnvironmentPowerConfirmedOff':
+    case 'removeEnvironmentPower':
+      return executeEnvironmentPowerCommand(command)
   }
 }

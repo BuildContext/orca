@@ -14,6 +14,29 @@ import { setSshHostAsleepCheck } from '../../ssh/connection/ssh-host-sleep-hold'
 import { ArtifactCloudService } from '../../artifacts/artifact-cloud-service'
 import { SkillCloudService } from '../../skills/cloud/skill-cloud-package-service'
 import { isArtifactSharingEnabled } from '../../../shared/artifacts/artifact-sharing-gate'
+import { registerEnvironmentPowerService } from '../hosts/server-power/environment-power-controller-registry'
+import {
+  desktopEnvironmentPowerService,
+  disposeEnvironmentPower
+} from '../../ipc/runtime-environments/server-power/runtime-environment-power-ports'
+
+import { setPairedServerContactListener } from '../../ipc/runtime-environments/status/runtime-environment-contact-loss'
+import { isPairedServerContactLost } from '../../ipc/runtime-environments/connections/paired-server-recovery'
+
+export function installDesktopEnvironmentPower(): () => void {
+  registerEnvironmentPowerService(desktopEnvironmentPowerService)
+  setPairedServerContactListener((id, reached) => {
+    const controller = desktopEnvironmentPowerService.controller(id)
+    if (controller && (reached || isPairedServerContactLost(id))) {
+      controller.contact(reached)
+    }
+  })
+  return () => {
+    setPairedServerContactListener(undefined)
+    registerEnvironmentPowerService(undefined)
+    disposeEnvironmentPower()
+  }
+}
 
 export function desktopWorkspaceSleepPlatform(
   store: Store,

@@ -1,3 +1,13 @@
+export const RUNTIME_ENVIRONMENT_POWER_HANDLER_CHANNELS = [
+  'runtimeEnvironments:getPowerConfig',
+  'runtimeEnvironments:savePowerConfig',
+  'runtimeEnvironments:removePowerConfig',
+  'runtimeEnvironments:checkPower',
+  'runtimeEnvironments:powerOn',
+  'runtimeEnvironments:powerOff',
+  'runtimeEnvironments:openPowered'
+] as const
+
 export const RUNTIME_ENVIRONMENT_HANDLER_CHANNELS = [
   'runtimeEnvironments:list',
   'runtimeEnvironments:desktopCreatedChatIds',
@@ -8,6 +18,7 @@ export const RUNTIME_ENVIRONMENT_HANDLER_CHANNELS = [
   'runtimeEnvironments:remove',
   'runtimeEnvironments:disconnect',
   'runtimeEnvironments:connect',
+  ...RUNTIME_ENVIRONMENT_POWER_HANDLER_CHANNELS,
   'runtimeEnvironments:prepareBrowserClientHostPlacement',
   'runtimeEnvironments:listPortForwards',
   'runtimeEnvironments:addPortForward',
