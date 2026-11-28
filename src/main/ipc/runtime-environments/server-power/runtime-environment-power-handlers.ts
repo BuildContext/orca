@@ -1,0 +1,83 @@
+import { ipcMain, type IpcMainInvokeEvent, type WebFrameMain } from 'electron'
+import { z } from 'zod'
+import { EnvironmentPowerConfigSchema } from '../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
+import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
+import { isTrustedUIRenderer } from '../../ui'
+import { createEnvironmentPowerConfigEditor } from './runtime-environment-power-config'
+import {
+  checkEnvironmentPower,
+  getEnvironmentPowerLocalDetail,
+  stopEnvironmentPower,
+  wakeEnvironmentPower
+} from './runtime-environment-power-ports'
+
+function desktopOnly<T>(schema: z.ZodType<T>, invoke: (args: T, frame: WebFrameMain) => unknown) {
+  return (event: IpcMainInvokeEvent, input: unknown): unknown => {
+    const { sender, senderFrame } = event
+    if (!isTrustedUIRenderer(sender) || !senderFrame || senderFrame !== sender.mainFrame) {
+      throw new Error('Power settings and actions are only available in the owning desktop window.')
+    }
+    const parsed = schema.safeParse(input)
+    if (!parsed.success) {
+      throw new Error('Invalid environment power request.')
+    }
+    return invoke(parsed.data, senderFrame)
+  }
+}
+
+export function registerRuntimeEnvironmentPowerHandlers(
+  getUserDataPath: () => string,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
+  const target = z.strictObject({ environmentId: z.string().min(1) })
+  const descriptor = target.extend({
+    name: z.string(),
+    createdAt: z.number().finite(),
+    hostKeyFingerprint: z.string().regex(/^[0-9a-f]{32}$/),
+    expectedRevision: z.number().int().nonnegative().nullable()
+  })
+  const editor = createEnvironmentPowerConfigEditor(getUserDataPath)
+  ipc.handle(
+    'runtimeEnvironments:getPowerConfig',
+    desktopOnly(target.extend({ config: EnvironmentPowerConfigSchema.optional() }), (args, frame) =>
+      editor.get(frame, args.environmentId, args.config)
+    )
+  )
+  ipc.handle(
+    'runtimeEnvironments:savePowerConfig',
+    desktopOnly(
+      z.strictObject({ descriptor, config: EnvironmentPowerConfigSchema, consent: z.boolean() }),
+      (args, frame) => editor.save(frame, args.descriptor, args.config, args.consent)
+    )
+  )
+  ipc.handle(
+    'runtimeEnvironments:removePowerConfig',
+    desktopOnly(z.strictObject({ descriptor }), (args) => editor.remove(args.descriptor))
+  )
+  ipc.handle(
+    'runtimeEnvironments:checkPower',
+    desktopOnly(target, async ({ environmentId }) => {
+      const power = await checkEnvironmentPower(environmentId)
+      const localDetail = getEnvironmentPowerLocalDetail(environmentId)
+      return { power, ...(localDetail === undefined ? {} : { localDetail }) }
+    })
+  )
+  ipc.handle(
+    'runtimeEnvironments:powerOn',
+    desktopOnly(target, ({ environmentId }) =>
+      wakeEnvironmentPower(environmentId, 'start', 'desktop')
+    )
+  )
+  ipc.handle(
+    'runtimeEnvironments:powerOff',
+    desktopOnly(target.extend({ acknowledgeAllWorkspaces: z.literal(true) }), ({ environmentId }) =>
+      stopEnvironmentPower(environmentId)
+    )
+  )
+  ipc.handle(
+    'runtimeEnvironments:openPowered',
+    desktopOnly(target, ({ environmentId }) =>
+      wakeEnvironmentPower(environmentId, 'open', 'desktop')
+    )
+  )
+}

@@ -1,3 +1,6 @@
+import { markEnvironmentUsedFromResponse } from './runtime-environment-usage-response'
+import { assertRuntimeHostAdmitted } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
+import { runtimeHostTransportHold } from '../../../runtime/hosts/runtime-host-admission'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import type {
@@ -136,13 +139,7 @@ export function executeSupportRoutedCall(args: {
             args.prepareGuard,
             args.responseTimeoutMs
           ),
-    markUsed: (environmentId, response) => {
-      if (response.ok) {
-        recordRuntimeEnvironmentUsage(args.userDataPath, environmentId, {
-          runtimeId: response._meta.runtimeId
-        })
-      }
-    }
+    markUsed: (id, response) => markEnvironmentUsedFromResponse(args.userDataPath, id, response)
   })
 }
 
@@ -274,6 +271,7 @@ export async function routeRuntimeEnvironmentSubscriptionBySupport<TSubscription
   ) {
     throw new Error('Runtime environment pairing changed; refresh and try again')
   }
+  assertRuntimeHostAdmitted(runtimeHostTransportHold(args.userDataPath, args.environment))
   const route = { environment: args.environment, connection, outcome }
   const subscription = await (outcome.kind === 'supported'
     ? args.supported(route)

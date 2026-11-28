@@ -152,6 +152,15 @@ export const runtimeEnvironmentsApi = {
   ): Promise<RuntimeEnvironmentSubscriptionHandle> =>
     subscribeRuntimeEnvironmentFromPreload(ipcRenderer, args, callbacks),
   managedOrcad: managedOrcadApi,
+  power: {
+    getPowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:getPowerConfig', args),
+    savePowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:savePowerConfig', args),
+    removePowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:removePowerConfig', args),
+    checkPower: (args) => ipcRenderer.invoke('runtimeEnvironments:checkPower', args),
+    powerOn: (args) => ipcRenderer.invoke('runtimeEnvironments:powerOn', args),
+    powerOff: (args) => ipcRenderer.invoke('runtimeEnvironments:powerOff', args),
+    openPowered: (args) => ipcRenderer.invoke('runtimeEnvironments:openPowered', args)
+  },
   portForwards: runtimePortForwardsApi,
   wslHosts: getWslHostsApi()
 } satisfies PreloadApi['runtimeEnvironments']

@@ -1,0 +1,294 @@
+import { runtimeHostPowerRefusal } from '../../../../shared/remote-runtime/environment-power/environment-power-contract'
+import type { EnvironmentPowerRecord } from '../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
+import {
+  isRuntimeHostPowerHeld,
+  type RuntimeHostPower,
+  type RuntimeHostPowerPhase
+} from '../../../../shared/remote-runtime/host-status/runtime-host-power'
+import {
+  holdOpenUntilUp,
+  WorkspaceSleepRequests,
+  type RecipeVmOpening
+} from '../../workspaces/sleep/recipe-vm-operations'
+import { EnvironmentPowerConfirmation } from './environment-power-confirmation'
+import { EnvironmentPowerCheckSchedule } from './environment-power-polling'
+import {
+  EnvironmentPowerProvider,
+  type EnvironmentPowerPorts,
+  type ProviderVerdict
+} from './environment-power-provider'
+import { confirmEnvironmentPowerStop, type PowerFailure } from './environment-power-shutdown'
+import { EnvironmentPowerWake } from './environment-power-wake'
+
+export type { EnvironmentPowerPorts } from './environment-power-provider'
+
+export class EnvironmentPowerController {
+  private power: RuntimeHostPower
+  private generation = new AbortController()
+  private readonly id: string
+  private readonly provider: EnvironmentPowerProvider
+  private readonly confirmation: EnvironmentPowerConfirmation
+  private readonly checks = new EnvironmentPowerCheckSchedule(() => this.check())
+  private readonly sleepRequests = new WorkspaceSleepRequests()
+  private wake?: EnvironmentPowerWake
+  private stopping?: Promise<RuntimeHostPower>
+
+  constructor(
+    record: EnvironmentPowerRecord,
+    consent: RuntimeHostPower['consent'],
+    private readonly ports: EnvironmentPowerPorts
+  ) {
+    this.id = record.environmentId
+    const off = consent === 'granted' && record.confirmedOffAt !== undefined
+    this.power = {
+      phase: off ? 'off' : 'unknown',
+      observedAt: off ? (record.confirmedOffAt ?? null) : null,
+      autoWakeOnOpen: record.autoWakeOnOpen,
+      consent
+    }
+    this.confirmation = new EnvironmentPowerConfirmation(off, (at) => ports.persistOff(at))
+    this.provider = new EnvironmentPowerProvider(ports.source, () => this.confirmation.set(null))
+    this.checks.setPhase(this.power.phase)
+  }
+
+  read(): RuntimeHostPower {
+    return this.power
+  }
+
+  async check(): Promise<RuntimeHostPower> {
+    const { signal } = this.generation
+    if (signal.aborted || this.power.consent !== 'granted') {
+      return this.power
+    }
+    const verdict = await this.provider.status(signal)
+    if (!signal.aborted && !this.stopping) {
+      if (!this.wake) {
+        this.observe(verdict)
+      } else if (verdict.ok && (verdict.status === 'on' || verdict.status === 'starting')) {
+        this.watchWake(this.wake, this.wake.waitForServer(), signal)
+      }
+    }
+    await this.confirmation.settled()
+    return this.power
+  }
+
+  async open(waitMs: number, intent: 'open' | 'start' = 'open'): Promise<RecipeVmOpening> {
+    if (intent === 'open' && !isRuntimeHostPowerHeld(this.power.phase)) {
+      return 'up'
+    }
+    if (this.generation.signal.aborted || this.power.phase === 'stopping') {
+      return 'slept'
+    }
+    const sleep = this.sleepRequests.next(this.id)
+    try {
+      const checked =
+        intent === 'open' && !this.wake && !this.power.autoWakeOnOpen
+          ? this.openWithoutStart()
+          : null
+      const result = await holdOpenUntilUp(checked ?? this.ensureStarted(), sleep.requested, waitMs)
+      return result === 'up' && checked && !(await checked) ? 'slept' : result
+    } finally {
+      sleep.stop()
+    }
+  }
+
+  private async openWithoutStart(): Promise<boolean> {
+    const { signal } = this.generation
+    const verdict = await this.provider.status(signal)
+    if (signal.aborted) {
+      if (this.wake) {
+        await this.wake.completion.promise
+        return true
+      }
+      return this.power.phase === 'on'
+    }
+    if (verdict.ok && (verdict.status === 'on' || verdict.status === 'starting')) {
+      await this.beginWake(verdict.status)
+      return true
+    }
+    this.observe(verdict)
+    return this.power.phase === 'on'
+  }
+
+  ensureStarted(): Promise<void> {
+    if (this.power.consent !== 'granted' || this.generation.signal.aborted) {
+      return Promise.reject(new Error('Server power commands are not armed.'))
+    }
+    if (this.power.phase === 'stopping') {
+      return Promise.reject(runtimeHostPowerRefusal(this.power))
+    }
+    return this.wake?.completion.promise ?? this.beginWake()
+  }
+
+  private beginWake(known?: 'on' | 'starting'): Promise<void> {
+    const previous = this.power.phase
+    const signal = this.advance()
+    if (this.ports.ready()) {
+      this.checks.contact(true)
+    }
+    const wake = new EnvironmentPowerWake(
+      signal,
+      this.provider,
+      this.ports,
+      () => this.contacted(),
+      () => this.set('waiting-for-server'),
+      (phase, failure) => {
+        this.wake = undefined
+        this.advance()
+        if (phase === 'stopping') {
+          void this.shutdown(false).catch(() => {})
+        } else {
+          if (phase === 'on' && !failure) {
+            this.checks.contact(true)
+          }
+          this.set(phase, failure)
+        }
+      }
+    )
+    this.wake = wake
+    this.set('starting')
+    this.watchWake(wake, wake.prepare(previous, known), signal)
+    return wake.completion.promise
+  }
+
+  private watchWake(wake: EnvironmentPowerWake, work: Promise<void>, signal: AbortSignal): void {
+    void work.catch(() => {
+      if (!signal.aborted) {
+        wake.fail('unknown', { stage: 'readiness', reason: 'unreachable' })
+      }
+    })
+  }
+
+  stop(): Promise<RuntimeHostPower> {
+    if (this.power.consent !== 'granted' || this.generation.signal.aborted) {
+      return Promise.reject(new Error('Server power commands are not armed.'))
+    }
+    return this.stopping ?? this.shutdown(true)
+  }
+
+  private shutdown(issueCommand: boolean): Promise<RuntimeHostPower> {
+    const signal = this.advance()
+    this.sleepRequests.noteRequested(this.id)
+    this.wake?.cancel()
+    this.wake = undefined
+    if (this.ports.ready()) {
+      this.checks.contact(true)
+    }
+    const stopping = Promise.resolve().then(async () => {
+      const outcome = await confirmEnvironmentPowerStop(this.provider, signal, issueCommand, () =>
+        this.contacted()
+      ).catch((error: unknown) => {
+        if (!signal.aborted) {
+          this.stopping = undefined
+          this.set('unknown', { stage: 'stop', reason: 'unreachable' })
+          throw error
+        }
+        return null
+      })
+      if (outcome && !signal.aborted) {
+        this.stopping = undefined
+        this.advance()
+        this.set(outcome.phase, outcome.failure)
+        await this.confirmation.settled()
+      }
+      return this.power
+    })
+    this.stopping = stopping
+    this.set('stopping')
+    return stopping
+  }
+
+  contact(reached: boolean): void {
+    if (this.generation.signal.aborted || this.power.consent !== 'granted') {
+      return
+    }
+    this.checks.contact(reached)
+    if (!reached) {
+      return
+    }
+    this.confirmation.set(null)
+    if (this.stopping) {
+      return
+    }
+    if (this.wake) {
+      // Ordinary paired traffic contradicts an off verdict; only this wake's status.get releases it.
+      this.watchWake(this.wake, this.wake.waitForServer(), this.generation.signal)
+    } else if (this.power.phase !== 'on' || this.power.failure) {
+      this.set('on')
+    }
+  }
+
+  dispose(): void {
+    this.generation.abort()
+    this.sleepRequests.noteRequested(this.id)
+    this.wake?.cancel()
+    this.wake = undefined
+    this.checks.dispose()
+    this.confirmation.dispose()
+  }
+
+  private advance(): AbortSignal {
+    this.generation.abort()
+    this.generation = new AbortController()
+    return this.generation.signal
+  }
+
+  private contacted(): boolean {
+    return this.ports.ready() || this.checks.recentlyReached()
+  }
+
+  private observe(verdict: ProviderVerdict): void {
+    if (!verdict.ok) {
+      this.set(this.power.phase, { stage: 'status', reason: verdict.reason })
+      return
+    }
+    switch (verdict.status) {
+      case 'off':
+        if (this.contacted()) {
+          this.set(this.power.phase === 'off' ? 'on' : this.power.phase, {
+            stage: 'status',
+            reason: 'contradicted'
+          })
+        } else {
+          this.set('off')
+        }
+        break
+      case 'on':
+        this.set('on')
+        break
+      case 'starting':
+        void this.beginWake('starting').catch(() => {})
+        break
+      case 'stopping':
+        void this.shutdown(false).catch(() => {})
+        break
+      case 'unknown':
+        this.set(this.power.phase === 'off' ? 'off' : 'unknown')
+        break
+    }
+  }
+
+  private set(phase: RuntimeHostPowerPhase, failure?: PowerFailure): void {
+    const held = isRuntimeHostPowerHeld(this.power.phase)
+    const now = Date.now()
+    this.power = {
+      phase,
+      observedAt: now,
+      consent: this.power.consent,
+      autoWakeOnOpen: this.power.autoWakeOnOpen,
+      ...(failure ? { failure: { ...failure, at: now } } : {})
+    }
+    if (phase === 'on' || phase === 'off') {
+      this.confirmation.set(phase === 'off' ? now : null)
+    }
+    this.checks.setPhase(phase)
+    this.ports.publish(this.power)
+    if (this.power.phase === phase && isRuntimeHostPowerHeld(phase) !== held) {
+      if (held) {
+        this.ports.reconnect()
+      } else {
+        this.ports.held()
+      }
+    }
+  }
+}

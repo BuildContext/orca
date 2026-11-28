@@ -1,3 +1,8 @@
+import { assertRuntimeHostAdmitted } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
+import {
+  guardServerPowerDial,
+  runtimeHostTransportHold
+} from '../../../runtime/hosts/runtime-host-admission'
 import {
   markEnvironmentUsedFromResponse,
   shouldUseCachedRequestConnection
@@ -116,7 +121,7 @@ export async function callRuntimeEnvironment(
             params,
             timeoutMs: effectiveTimeoutMs,
             signal: options?.signal,
-            prepareGuard: options?.prepareGuard,
+            prepareGuard: guardServerPowerDial(currentEnvironment.id, options?.prepareGuard),
             prepareRequest: options?.prepareRequest,
             idlePassive: options?.background
           }
@@ -134,6 +139,7 @@ export async function callRuntimeEnvironment(
             !options?.prepareGuard &&
             !options?.prepareRequest
           ) {
+            assertRuntimeHostAdmitted(runtimeHostTransportHold(userDataPath, currentEnvironment))
             const response = await sendRemoteRuntimeConnectionRequestAbortable(
               currentEnvironment.id,
               pairedConnection,
@@ -166,7 +172,7 @@ export async function callRuntimeEnvironment(
             options?.signal,
             ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
             options?.prepareRequest,
-            options?.prepareGuard
+            call.prepareGuard
           )
           markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
           return response

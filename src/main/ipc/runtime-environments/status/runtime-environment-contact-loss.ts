@@ -34,8 +34,15 @@ type Outage = {
 /** Environment id → its current run of failed contacts. Only fed by dials Orca already makes. */
 const outages = new Map<string, Outage>()
 
+let contactListener: ((environmentId: string, reached: boolean) => void) | undefined
+
+export function setPairedServerContactListener(listener: typeof contactListener): void {
+  contactListener = listener
+}
+
 function noteReached(environmentId: string): void {
   outages.delete(environmentId)
+  contactListener?.(environmentId, true)
 }
 
 function noteUnreached(environmentId: string, now: number, reconnectAttempt?: number): void {
@@ -51,6 +58,9 @@ function noteUnreached(environmentId: string, now: number, reconnectAttempt?: nu
   outage.lastFailureAt = now
   if (reconnectAttempt !== undefined) {
     outage.reconnectAttempt = reconnectAttempt
+  }
+  if (isRuntimeEnvironmentContactLost(environmentId, now)) {
+    contactListener?.(environmentId, false)
   }
 }
 

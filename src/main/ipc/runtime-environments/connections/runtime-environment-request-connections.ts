@@ -101,10 +101,19 @@ export function sendRemoteRuntimeConnectionRequest<TResult>(
 
 export function closeRemoteRuntimeRequestConnection(environmentId: string): void {
   retireRuntimeEnvironmentStatusOwner(environmentId)
+  closeCachedRequestSocket(environmentId)
+  closeRemoteRuntimeSharedControlConnection(environmentId)
+}
+
+export function holdRuntimeEnvironmentPowerConnections(environmentId: string): void {
+  closeCachedRequestSocket(environmentId)
+  sharedControlConnections.get(environmentId)?.connection.holdSocket()
+}
+
+function closeCachedRequestSocket(environmentId: string): void {
   const cached = requestConnections.get(environmentId)
   requestConnections.delete(environmentId)
   cached?.connection.close()
-  closeRemoteRuntimeSharedControlConnection(environmentId)
 }
 
 export function sendRemoteRuntimeSharedControlRequest<TResult>(

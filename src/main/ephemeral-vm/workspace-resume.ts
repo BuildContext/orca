@@ -25,16 +25,11 @@ import {
 import type { VmWakeRequest } from '../runtime/workspaces/sleep/workspace-sleep-platform'
 import { getRuntimeRecipeContext } from '../ipc/ephemeral-vm/ephemeral-vm-recipe-context'
 import { invalidateRuntimeEnvironmentTransport } from '../ipc/runtime-environments/runtime-environments'
+import { clearRuntimeEnvironmentContactLoss } from '../ipc/runtime-environments/status/runtime-environment-contact-loss'
 import {
-  getRemoteRuntimeSharedControlDiagnostics,
-  getRuntimeEnvironmentStatusOwner,
-  reconnectRemoteRuntimeSharedControlConnection
-} from '../ipc/runtime-environments/connections/runtime-environment-request-connections'
-import {
-  clearRuntimeEnvironmentContactLoss,
-  isRuntimeEnvironmentContactLost
-} from '../ipc/runtime-environments/status/runtime-environment-contact-loss'
-import { isRuntimeEnvironmentManuallyDisconnected } from '../ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect'
+  isPairedServerContactLost,
+  reestablishWokenServer
+} from '../ipc/runtime-environments/connections/paired-server-recovery'
 import { getRegisteredSshState } from '../ssh/targets/ssh-target-registry'
 import { isRecipeVmLostContact } from './recipe-vm-lost-contact'
 
@@ -171,31 +166,6 @@ export async function resumeEphemeralVmWorkspace(
 export const RECIPE_VM_UNREACHABLE_WITHOUT_RESUME_MESSAGE =
   "Orca hasn't reached this workspace's VM for several minutes, and its recipe has no resume " +
   'step to restart it. If the VM is gone, delete this workspace and create it again.'
-
-/** A paired VM server Orca could not reach for minutes, that is not ready now and that the user
- *  did not disconnect. */
-function isPairedServerContactLost(environmentId: string): boolean {
-  return (
-    isRuntimeEnvironmentContactLost(environmentId) &&
-    !isRuntimeEnvironmentManuallyDisconnected(environmentId) &&
-    getRemoteRuntimeSharedControlDiagnostics(environmentId)?.state !== 'ready'
-  )
-}
-
-/** Nothing retried this server's control socket or health probe while its VM slept; reopen them.
- *  On the next turn, once this wake is no longer pending, so the reopen is not refused as waking. */
-function reestablishWokenServer(userDataPath: string, environmentId: string): void {
-  setTimeout(async () => {
-    try {
-      reconnectRemoteRuntimeSharedControlConnection(environmentId)
-      void (await getRuntimeEnvironmentStatusOwner(userDataPath, environmentId))
-        .refresh({ reconnect: true })
-        .catch(() => {})
-    } catch (error) {
-      console.warn('[ephemeral-vm] reconnect after wake failed', error)
-    }
-  }, 0)
-}
 
 /** The wake request for a workspace's VM, taken when the wake is accepted. */
 export function acceptEphemeralVmWorkspaceWake(workspaceId: string): VmWakeRequest {

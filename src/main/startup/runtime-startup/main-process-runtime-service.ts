@@ -1,5 +1,6 @@
 import {
   desktopWorkspaceSleepPlatform,
+  installDesktopEnvironmentPower,
   installDesktopWorkspaceVmWaker,
   configureDesktopCloudServices
 } from '../../runtime/construction/desktop-workspace-services'
@@ -149,6 +150,7 @@ export function initializeMainProcessRuntime(
   core.runtime = runtime
   providePairedDesktopComputerName(() => runtime.readMachineName())
   installDesktopWorkspaceVmWaker(runtime, () => userDataPath)
+  deps.registerCleanup(installDesktopEnvironmentPower())
   runtime.attachAgentStatusStore(agentHookServer)
   agentHookServer.subscribeEnrichedStatus((enriched) =>
     recordObservedAgentStatusPaneIdentity(observedPaneIdentities, enriched, runtime)

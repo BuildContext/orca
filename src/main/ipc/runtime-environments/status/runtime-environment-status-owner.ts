@@ -28,6 +28,7 @@ import {
 import { isRuntimeEnvironmentManuallyDisconnected } from '../connectivity/runtime-environment-manual-disconnect'
 import { runtimeEnvironmentChangedFailure } from '../requests/runtime-environment-revision-guard'
 import { resolveManagedRuntimeEnvironment } from '../managed-orcad/runtime-environment-managed-tunnel'
+import { getEnvironmentPowerController } from '../../../runtime/hosts/server-power/environment-power-controller-registry'
 import { runtimeHostTransportHold } from '../../../runtime/hosts/runtime-host-admission'
 import { noteRuntimeEnvironmentStatusContact } from './runtime-environment-contact-loss'
 import { assertRuntimeHostAdmitted } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
@@ -143,6 +144,7 @@ export function createRuntimeEnvironmentStatusOwner(
   return new RuntimeHostStatusOwner({
     environmentId: environment.id,
     pairingRevision: environment.pairingRevision ?? environment.createdAt,
+    power: getEnvironmentPowerController(environment.id)?.read(),
     hold: check,
     // Each probe's outcome is evidence for whether the server's host is still there (#34089).
     request: async (signal) => {

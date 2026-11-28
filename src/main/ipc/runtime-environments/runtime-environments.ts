@@ -44,6 +44,13 @@ import { watchRuntimeEnvironmentPreference } from './catalog/runtime-environment
 import { publishRuntimeEnvironmentCatalogChanged } from './catalog/runtime-environment-catalog-broadcast'
 import { isGatedOffWslHost } from '../../wsl/host-lifecycle/wsl-host-gate'
 import { resetDesktopBrowserBridgeEnvironment } from '../browser/desktop-browser-bridge-reconcile'
+import {
+  loadEnvironmentPowerHolds,
+  checkPersistedEnvironmentPower,
+  invalidateEnvironmentPower,
+  reconcileEnvironmentPower,
+  reloadEnvironmentPower
+} from './server-power/runtime-environment-power-ports'
 
 const remoteRuntimeSubscriptions = new Map<string, RetainedRemoteRuntimeSubscription>()
 const getUserDataPath = getRuntimeEnvironmentRegistryRoot
@@ -96,12 +103,14 @@ onRuntimeEnvironmentTransportGenerationRetired((environmentId) => {
 /** Returns once the environment's client-hosted browser pages have been released. */
 export async function invalidateRuntimeEnvironmentTransport(environmentId: string): Promise<void> {
   // Same-ID re-pairing must retire every transport authenticated as the former peer.
+  invalidateEnvironmentPower(environmentId)
   advanceRuntimeEnvironmentCapabilityIncarnation(environmentId)
   advanceRuntimeEnvironmentTransportGeneration(environmentId)
   closeRemoteRuntimeRequestConnection(environmentId)
   closeSubscriptionsForEnvironment(environmentId)
   retireMobileDesktopRelayEnvironment(environmentId)
   resetDesktopBrowserBridgeEnvironment(environmentId)
+  await reloadEnvironmentPower(environmentId).catch(() => {})
   await reactivateRuntimeEnvironmentStatus(environmentId)
   if (!hasLoadedPairedRuntimeBrowserClientHosts()) {
     return
@@ -136,6 +145,7 @@ async function reactivateRuntimeEnvironmentStatus(environmentId: string): Promis
 /** One registry read proves which servers are gone; their sessions and port forwards go with them. */
 async function retireStateOfRemovedEnvironments(store: Store): Promise<void> {
   const known = await readSavedRuntimeEnvironmentIds(getUserDataPath())
+  await reconcileEnvironmentPower(known)
   try {
     reconcileOrphanedRuntimeSessions(store, known)
   } catch (error) {
@@ -151,6 +161,8 @@ export async function registerRuntimeEnvironmentHandlers(
   store: Store,
   hostInitialization?: Promise<void>
 ): Promise<void> {
+  // Install persisted holds before registering any IPC that can dial the paired server.
+  await loadEnvironmentPowerHolds()
   stopPreferenceWatch?.()
   stopPreferenceWatch = watchRuntimeEnvironmentPreference(store, getUserDataPath(), async () => {
     // CLI and recipe removals skip the Settings path; drop their session partitions here too.
@@ -210,6 +222,7 @@ export async function registerRuntimeEnvironmentHandlers(
   await retireStateOfRemovedEnvironments(store)
   await Promise.all(
     (await listEnvironments(getUserDataPath())).map(async (environment) => {
+      await checkPersistedEnvironmentPower(environment.id).catch(() => {})
       if (
         !isRuntimeEnvironmentManuallyDisconnected(environment.id) &&
         !isGatedOffWslHost(environment)

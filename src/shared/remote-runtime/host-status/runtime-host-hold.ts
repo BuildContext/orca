@@ -9,7 +9,7 @@ import {
 import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 
 export type RuntimeHostHold = {
-  source: 'recipe-vm' | 'wsl-idle-stop'
+  source: 'recipe-vm' | 'wsl-idle-stop' | 'server-power'
   code: string
   message: string
 }

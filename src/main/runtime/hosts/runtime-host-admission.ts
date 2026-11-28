@@ -12,6 +12,11 @@ import {
 import { isWslHostIdleStopped } from '../../wsl/host-lifecycle/wsl-host-idle-stop'
 import { isWslOrcadEnvironmentId } from '../../wsl/orcad/wsl-orcad-environment-id'
 
+import { getEnvironmentPowerController } from './server-power/environment-power-controller-registry'
+import { runtimeHostPowerRefusal } from '../../../shared/remote-runtime/environment-power/environment-power-contract'
+
+import type { RuntimeRequestGuard } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+
 export type HostHoldCheck = () => RuntimeHostHold | null
 
 function hostHold(
@@ -27,7 +32,12 @@ function hostHold(
   ) {
     return WSL_IDLE_STOP_HOLD
   }
-  return asleep ? RECIPE_VM_HOLD : null
+  if (asleep) {
+    return RECIPE_VM_HOLD
+  }
+  const power = getEnvironmentPowerController(environmentId)?.read()
+  const refusal = power && runtimeHostPowerRefusal(power)
+  return refusal ? { source: 'server-power', code: refusal.code, message: refusal.message } : null
 }
 
 export function runtimeHostTransportHold(
@@ -43,6 +53,26 @@ export async function prepareRuntimeHostHold(
 ): Promise<HostHoldCheck> {
   const asleep = await prepareRecipeVmServerSleepCheck(environmentId)
   return () => hostHold(environmentId, asleep(), edge)
+}
+
+export function guardServerPowerDial(
+  environmentId: string,
+  existing?: RuntimeRequestGuard
+): RuntimeRequestGuard | undefined {
+  if (!getEnvironmentPowerController(environmentId)) {
+    return existing
+  }
+  return async (connection) => {
+    const commit = await existing?.(connection)
+    return () => {
+      const power = getEnvironmentPowerController(environmentId)?.read()
+      const refusal = power && runtimeHostPowerRefusal(power)
+      if (refusal) {
+        throw refusal
+      }
+      return commit?.()
+    }
+  }
 }
 
 export async function prepareRuntimeHostDial(environmentId: string): Promise<() => void> {
