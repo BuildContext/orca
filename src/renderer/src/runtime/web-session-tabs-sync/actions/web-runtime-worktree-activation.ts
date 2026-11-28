@@ -1,5 +1,4 @@
 import type { RuntimeRpcResponse } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { useAppStore } from '../../../store/index'
 import { unwrapRuntimeRpcResult } from '../../rpc/calls/runtime-rpc-result'
 import { toRuntimeWorktreeSelector } from '../../rpc/targets/runtime-worktree-selector'
 import {
@@ -14,12 +13,9 @@ import {
 
 export async function activateWebRuntimeSessionWorktree(args: {
   worktreeId: string
-  environmentId?: string | null
+  environmentId: string | null
 }): Promise<boolean> {
-  const environmentId =
-    args.environmentId?.trim() ??
-    useAppStore.getState().settings?.activeRuntimeEnvironmentId?.trim() ??
-    null
+  const environmentId = args.environmentId?.trim()
   if (!environmentId || !isWebRuntimeSessionActive(environmentId)) {
     return false
   }

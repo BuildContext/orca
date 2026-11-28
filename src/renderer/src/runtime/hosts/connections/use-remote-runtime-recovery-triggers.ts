@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { retryAllRemoteRuntimePtyRecoveriesNow } from '@/components/terminal-pane/pty-transport/remote-runtime/recovery/remote-runtime-pty-recovery-state'
 import { reviveRemoteRuntimePtyRecoveriesForEnvironment } from '@/components/terminal-pane/pty-transport/remote-runtime/recovery/remote-runtime-pty-control-ready-revivers'
+import { subscribeWorkspacePowerRelease } from '../server-power/environment-power-user-open'
 
 export function useRemoteRuntimeRecoveryTriggers(): void {
+  useEffect(subscribeWorkspacePowerRelease, [])
   useEffect(() => {
     const advanceRemoteRuntimeRecoveryBackoffs = (): void => {
       // Why: shared control and pane recovery own independent backoff timers.

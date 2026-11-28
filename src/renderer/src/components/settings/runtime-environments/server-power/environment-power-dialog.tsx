@@ -82,6 +82,14 @@ export function EnvironmentPowerDialog({
     setOperation(null)
   }
 
+  async function persist(reviewed: EnvironmentPowerPreview, consent: boolean): Promise<void> {
+    setResult(await api.savePowerConfig({ ...reviewed, consent }))
+    const saved = await api.getPowerConfig({ environmentId })
+    setView(saved)
+    setDraft(null)
+    setDetail(saved.localDetail)
+  }
+
   function review(form: HTMLFormElement): void {
     if (!view || busy) {
       return
@@ -102,8 +110,13 @@ export function EnvironmentPowerDialog({
           )
         )
       }
-      setDraft(config)
-      setPreview({ descriptor: next.descriptor, config: next.resolvedConfig })
+      const reviewed = { descriptor: next.descriptor, config: next.resolvedConfig }
+      if (next.onlyRevokes) {
+        await persist(reviewed, false)
+      } else {
+        setDraft(config)
+        setPreview(reviewed)
+      }
     })
   }
 
@@ -113,16 +126,7 @@ export function EnvironmentPowerDialog({
     }
     void run('save', async () => {
       await runWithFinally(
-        async () => {
-          const checked = await api.savePowerConfig({ ...preview, consent: true })
-          setResult(checked)
-          setDetail(undefined)
-          // Saving already ran status. Read the updated revision and private stderr without running it again.
-          const saved = await api.getPowerConfig({ environmentId })
-          setView(saved)
-          setDraft(null)
-          setDetail(saved.localDetail)
-        },
+        () => persist(preview, true),
         () => setPreview(null)
       )
     })

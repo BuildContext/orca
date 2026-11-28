@@ -1,3 +1,5 @@
+import { configuredServerForHost } from '@/runtime/hosts/server-power/environment-power-hold'
+import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import {
   activateAndRevealFolderWorkspace,
   activateAndRevealWorktree
@@ -5,7 +7,10 @@ import {
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import {
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
 import type { EphemeralVmWorkspaceLifecycleResult } from '../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { ephemeralVmErrorText } from '@/runtime/ephemeral-vm/ephemeral-vm-error-copy'
 import { ephemeralVmFailureFromError } from '../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-failure-copy'
@@ -26,11 +31,23 @@ export async function activateWorktreeFromSidebar(
   executionHostId?: ExecutionHostId,
   options?: { revealInSidebar?: boolean }
 ): Promise<void> {
+  const host = parseExecutionHostId(executionHostId)
+  if (
+    host?.kind === 'runtime' &&
+    window.api?.runtimeEnvironments?.power &&
+    !readRuntimeStatuses()?.get(host.environmentId)?.snapshot
+  ) {
+    // A cold renderer must learn the owner before waking either side of a same-ID twin.
+    const { useAppStore } = await import('@/store/index')
+    await useAppStore.getState().readRuntimeHostStatusSnapshots()
+  }
+  const server = configuredServerForHost(executionHostId)
   const workspaceScope = parseWorkspaceKey(worktreeId)
   if (workspaceScope?.type === 'folder') {
     activateAndRevealFolderWorkspace(workspaceScope.folderWorkspaceId, {
       navigationIntent: 'user-open',
       showWorkspaceList: true,
+      ...(server ? { runtimeEnvironmentId: server } : {}),
       ...options,
       ...(executionHostId ? { executionHostId } : {})
     })
@@ -41,10 +58,13 @@ export async function activateWorktreeFromSidebar(
     navigationIntent: 'user-open',
     showWorkspaceList: true,
     revealInSidebar: false,
+    ...(server ? { runtimeEnvironmentId: server } : {}),
     ...(executionHostId ? { executionHostId } : {})
   })
 
-  await resumeEphemeralVmWorkspace(worktreeId)
+  if (!server) {
+    await resumeEphemeralVmWorkspace(worktreeId)
+  }
 }
 
 /** Wakes the per-workspace VM behind a worktree, if it has one; host health reads Waking meanwhile. */
