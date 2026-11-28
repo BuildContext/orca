@@ -5,7 +5,8 @@ import { useAppStore } from '@/store/index'
 import type { FileContent } from '../../loading/editor-panel-content-types'
 import { reloadEditorFileFromDisk } from './editor-reload-from-disk'
 import type { EditorReloadDeps, EditorReloadOutcome } from './editor-reload-tab-state'
-import { runEditorReloadExclusive } from './editor-reload-in-flight'
+import { bumpExplicitReloadEpoch, runEditorReloadExclusive } from './editor-reload-in-flight'
+import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 
 const ERROR_TOAST_DURATION_MS = 8_000
 
@@ -71,6 +72,11 @@ export async function runEditorReloadFromDisk(
   getShown: () => FileContent | undefined,
   options: ReloadFeedbackOptions = {}
 ): Promise<EditorReloadOutcome | null> {
+  const live = useAppStore.getState().openFiles.find((file) => file.id === fileId)
+  if (live) {
+    // Overtakes any silent check of this model, whichever of its tabs started it.
+    bumpExplicitReloadEpoch(normalizeRuntimePathForComparison(live.filePath))
+  }
   const outcome = await runEditorReloadExclusive(
     fileId,
     () => reloadEditorFileFromDisk(fileId, getShown(), options),

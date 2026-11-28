@@ -11,7 +11,7 @@ export function markFileChangedOnDisk(
   file: OpenFile,
   options: { connectionId: string | undefined; origin: 'live' | 'restore' }
 ): void {
-  noteEditorConflictReport()
+  noteEditorConflictReport(file.filePath)
   const tabs = state.openFiles.some((tab) => tab.id === file.id)
     ? editorModelSiblingTabs(state, file)
     : [file]

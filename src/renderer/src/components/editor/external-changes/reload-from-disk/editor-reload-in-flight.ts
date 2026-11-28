@@ -5,11 +5,18 @@ type InFlight = { busy: boolean; spinner: boolean }
 
 const IDLE: InFlight = { busy: false, spinner: false }
 const states = new Map<string, InFlight>()
-// Bumped when an explicit (spinner) reload starts, so a silent check that overlapped it drops its result.
+// Bumped per model file path when an explicit reload starts, so a silent check of that model (from the
+// same tab, its preview or its source) that overlapped it drops its result.
 const explicitEpochs = new Map<string, number>()
+// Bumped by a fixture reset so timers and cleanups of runs from before it write nothing.
+let resetGeneration = 0
 
-export function explicitReloadEpoch(fileId: string): number {
-  return explicitEpochs.get(fileId) ?? 0
+export function explicitReloadEpoch(modelPath: string): number {
+  return explicitEpochs.get(modelPath) ?? 0
+}
+
+export function bumpExplicitReloadEpoch(modelPath: string): void {
+  explicitEpochs.set(modelPath, explicitReloadEpoch(modelPath) + 1)
 }
 const subscribers = new Set<() => void>()
 
@@ -43,14 +50,17 @@ export async function runEditorReloadExclusive<T>(
     return null
   }
   set(fileId, { busy: true, spinner: false })
-  if (options.showSpinner) {
-    explicitEpochs.set(fileId, explicitReloadEpoch(fileId) + 1)
+  const generation = resetGeneration
+  const write = (next: InFlight): void => {
+    if (generation === resetGeneration) {
+      set(fileId, next)
+    }
   }
   let spinnerShownAt: number | null = null
   const spinnerTimer = options.showSpinner
     ? setTimeout(() => {
         spinnerShownAt = Date.now()
-        set(fileId, { busy: true, spinner: true })
+        write({ busy: true, spinner: true })
       }, RELOAD_SPINNER_DELAY_MS)
     : null
   try {
@@ -62,15 +72,16 @@ export async function runEditorReloadExclusive<T>(
     const shownFor = spinnerShownAt === null ? null : Date.now() - spinnerShownAt
     if (shownFor !== null && shownFor < RELOAD_SPINNER_MIN_MS) {
       // Keep the guard with the spinner so a click during the hold is still ignored.
-      setTimeout(() => set(fileId, IDLE), RELOAD_SPINNER_MIN_MS - shownFor)
+      setTimeout(() => write(IDLE), RELOAD_SPINNER_MIN_MS - shownFor)
     } else {
-      set(fileId, IDLE)
+      write(IDLE)
     }
   }
 }
 
 /** Component fixtures share one page; each starts with no reload running. */
 export function resetEditorReloadInFlight(): void {
+  resetGeneration += 1
   states.clear()
   for (const notify of subscribers) {
     notify()

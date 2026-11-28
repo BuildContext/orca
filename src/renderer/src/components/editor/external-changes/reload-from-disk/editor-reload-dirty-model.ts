@@ -10,7 +10,12 @@ import {
 } from '../../save/queue/editor-save-disk-precondition'
 import { setModelExternalMutation } from '../../save/queue/editor-save-rebaseline'
 import { markFileChangedOnDisk } from '../editor-changed-on-disk-mark'
-import { editorConflictReportCount } from '../editor-conflict-report-count'
+import {
+  editorConflictReportCount,
+  noteEditorConflictReport
+} from '../editor-conflict-report-count'
+import { joinPath } from '@/lib/path'
+import { isRuntimePathAbsolute } from '../../../../../../shared/file-access/cross-platform-path'
 import { getRecentSelfWrite } from '../editor-self-write-registry'
 import {
   modelBaseline,
@@ -23,16 +28,30 @@ import {
 
 // A dirty model is never reloaded: a differing disk raises the conflict banner instead.
 
-// Every external-change notification bumps this; a conflict may only be cleared by a read that no
-// notification overtook. Banner marks and refused saves set the conflict directly, so they count too.
-let externalChangeEvents = 0
+// Every external-change notification for a file counts as a report for it; a conflict may only be
+// cleared by a read that no report for its file overtook. Marks and refused saves count in the same tally.
 if (typeof window !== 'undefined') {
-  window.addEventListener(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, () => {
-    externalChangeEvents += 1
+  window.addEventListener(ORCA_EDITOR_EXTERNAL_FILE_CHANGE_EVENT, (event) => {
+    const detail: unknown = event instanceof CustomEvent ? event.detail : undefined
+    noteEditorConflictReport(externalChangePath(detail))
   })
 }
-function externalChangeGeneration(): number {
-  return externalChangeEvents + editorConflictReportCount()
+
+function externalChangePath(detail: unknown): string | undefined {
+  if (
+    typeof detail !== 'object' ||
+    detail === null ||
+    !('worktreePath' in detail) ||
+    !('relativePath' in detail) ||
+    typeof detail.worktreePath !== 'string' ||
+    typeof detail.relativePath !== 'string' ||
+    !detail.worktreePath
+  ) {
+    return undefined
+  }
+  return isRuntimePathAbsolute(detail.relativePath)
+    ? detail.relativePath
+    : joinPath(detail.worktreePath, detail.relativePath)
 }
 
 function hasModelConflict(state: AppState, file: OpenFile): boolean {
@@ -52,7 +71,7 @@ export async function reconcileDirtyModel(
       return { kind: 'cannot-check-dirty' }
     }
     const conflictAtStart = hasModelConflict(state, decider)
-    const changeGenerationAtStart = externalChangeGeneration()
+    const changeGenerationAtStart = editorConflictReportCount(decider.filePath)
     let disk: { content: string; isBinary: boolean }
     try {
       disk = await readDisk(state, decider, !deps.background)
@@ -95,7 +114,7 @@ export async function reconcileDirtyModel(
       liveDecider,
       live,
       disk,
-      conflictAtStart && externalChangeGeneration() === changeGenerationAtStart
+      conflictAtStart && editorConflictReportCount(liveDecider.filePath) === changeGenerationAtStart
     )
   }
 }

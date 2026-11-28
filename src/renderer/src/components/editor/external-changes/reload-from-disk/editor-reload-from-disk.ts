@@ -82,11 +82,17 @@ async function reconcileAfterFlush(
     reloadEditorFileThroughWatcherPath(file)
     return { kind: 'reloaded' }
   }
+  const baselineAtStart = modelBaseline(state, decider)
   let disk: { content: string; isBinary: boolean }
   try {
     disk = await readDisk(state, decider, !deps.background)
+    // An edit typed into a custom editor frame during the read must reach the store before deciding.
+    const reflushed = await flushEditorFrames(useAppStore.getState(), decider.id)
     if (deps.isSuperseded?.()) {
       return { kind: 'skipped' }
+    }
+    if (!reflushed) {
+      return deps.background ? { kind: 'skipped' } : { kind: 'cannot-check-dirty' }
     }
   } catch (error) {
     // A newer explicit reload owns the outcome, failures included.
@@ -114,6 +120,10 @@ async function reconcileAfterFlush(
   }
   const current = useAppStore.getState()
   const liveDecider = decisionTab(current, live)
+  // A save landed during the read: these bytes predate the new baseline, so they decide nothing.
+  if (modelBaseline(current, liveDecider) !== baselineAtStart) {
+    return { kind: 'skipped' }
+  }
   if (isEditorModelDirty(current, liveDecider)) {
     // The user typed while the read was in flight; that draft now decides.
     return reconcileDirtyModelWithDisk(liveDecider, live, disk, false)

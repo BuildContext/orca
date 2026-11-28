@@ -13,6 +13,7 @@ import { isEditorReloadEligible } from './editor-reload-tab-state'
 import { runEditorReloadFromDisk, type EditorReloadUi } from './editor-reload-from-disk-feedback'
 import { explicitReloadEpoch, isEditorReloadInFlight } from './editor-reload-in-flight'
 import { isLocalFileWatchPaused, useLocalFileWatchPaused } from './editor-watch-pause-store'
+import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 
 export const ORCA_EDITOR_REQUEST_RELOAD_FROM_DISK_EVENT = 'orca:editor-request-reload-from-disk'
 
@@ -129,6 +130,8 @@ export function useEditorPanelReloadFromDisk({
     }
     let timer: ReturnType<typeof setTimeout> | null = null
     let running = false
+    // A silent read still running when this effect ends is dropped; the next reveal reads again.
+    let active = true
     const check = (): void => {
       if (timer) {
         clearTimeout(timer)
@@ -145,11 +148,12 @@ export function useEditorPanelReloadFromDisk({
           return
         }
         running = true
-        // A click during this silent read wins: it bumps the epoch and this result is dropped.
-        const epoch = explicitReloadEpoch(activeFileId)
+        // A click on any tab of this model during the silent read wins: it bumps the epoch.
+        const modelPath = normalizeRuntimePathForComparison(file?.filePath ?? '')
+        const epoch = explicitReloadEpoch(modelPath)
         void reloadEditorFileFromDisk(activeFileId, fileContentsRef.current[activeFileId], {
           background: true,
-          isSuperseded: () => explicitReloadEpoch(activeFileId) !== epoch
+          isSuperseded: () => !active || explicitReloadEpoch(modelPath) !== epoch
         }).finally(() => {
           running = false
         })
@@ -159,6 +163,7 @@ export function useEditorPanelReloadFromDisk({
     check()
     window.addEventListener('focus', check)
     return () => {
+      active = false
       window.removeEventListener('focus', check)
       if (timer) {
         clearTimeout(timer)

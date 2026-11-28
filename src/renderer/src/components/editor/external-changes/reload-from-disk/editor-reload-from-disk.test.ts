@@ -5,6 +5,7 @@ import { getDiskBaselineSignature } from '../../../../../../shared/file-write/di
 
 const mocks = vi.hoisted(() => {
   const openFiles: OpenFile[] = []
+  const flushResults: boolean[] = []
   return {
     state: { openFiles, setExternalMutation: vi.fn() },
     read: vi.fn(),
@@ -12,7 +13,8 @@ const mocks = vi.hoisted(() => {
     markChanged: vi.fn(),
     selfWrite: vi.fn(),
     marks: { count: 0 },
-    framesFlushed: true
+    framesFlushed: true,
+    flushResults
   }
 })
 
@@ -43,7 +45,8 @@ vi.mock('@/store/workspaces/catalog/workspace-record-fields', () => ({
 vi.mock('../../autosave/editor-autosave', () => ({ notifyEditorExternalFileChange: mocks.notify }))
 vi.mock('../editor-changed-on-disk-mark', () => ({ markFileChangedOnDisk: mocks.markChanged }))
 vi.mock('../editor-conflict-report-count', () => ({
-  editorConflictReportCount: () => mocks.marks.count
+  editorConflictReportCount: () => mocks.marks.count,
+  noteEditorConflictReport: () => {}
 }))
 vi.mock('../editor-self-write-registry', () => ({ getRecentSelfWrite: mocks.selfWrite }))
 // Each tab is its own model in these tests; sibling rules are covered by the save-queue suites.
@@ -60,7 +63,7 @@ vi.mock('../../save/queue/editor-save-rebaseline', () => ({
 }))
 
 vi.mock('../../save/flush/editor-pending-flush', () => ({
-  flushEditorFrames: async () => mocks.framesFlushed
+  flushEditorFrames: async () => mocks.flushResults.shift() ?? mocks.framesFlushed
 }))
 
 const { reloadEditorFileFromDisk } = await import('./editor-reload-from-disk')
@@ -94,6 +97,7 @@ describe('reloadEditorFileFromDisk', () => {
     mocks.selfWrite.mockReset().mockReturnValue(null)
     mocks.state.setExternalMutation.mockReset()
     mocks.framesFlushed = true
+    mocks.flushResults = []
   })
 
   it('reports unchanged and reloads nothing when the disk matches the clean baseline', async () => {
@@ -317,6 +321,28 @@ describe('reloadEditorFileFromDisk', () => {
     })
     expect(mocks.read).not.toHaveBeenCalled()
     expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('replaces nothing when a custom editor frame keeps an edit made during the read', async () => {
+    open(tab())
+    // First flush (before the read) succeeds; the one after the read finds an edit it can't hand over.
+    mocks.flushResults = [true, false]
+    mocks.read.mockResolvedValue({ content: 'agent write', isBinary: false })
+    expect(await reloadEditorFileFromDisk('/repo/a.md', shownText)).toEqual({
+      kind: 'cannot-check-dirty'
+    })
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
+  it('decides nothing from a clean read that a save overtook', async () => {
+    open(tab())
+    mocks.read.mockImplementation(async () => {
+      open(tab({ lastKnownDiskSignature: getDiskBaselineSignature('saved text') }))
+      return { content: BASE, isBinary: false }
+    })
+    expect(await reloadEditorFileFromDisk('/repo/a.md', shownText)).toEqual({ kind: 'skipped' })
+    expect(mocks.notify).not.toHaveBeenCalled()
+    expect(mocks.markChanged).not.toHaveBeenCalled()
   })
 
   it('drops a silent read failure that a click overtook', async () => {

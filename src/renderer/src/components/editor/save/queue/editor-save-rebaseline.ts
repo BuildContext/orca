@@ -27,7 +27,7 @@ export function setModelExternalMutation(
   mutation: NonNullable<OpenFile['externalMutation']> | null
 ): void {
   if (mutation !== null) {
-    noteEditorConflictReport()
+    noteEditorConflictReport(state.openFiles.find((tab) => tab.id === fileId)?.filePath)
   }
   state.setExternalMutation(fileId, mutation)
 }
