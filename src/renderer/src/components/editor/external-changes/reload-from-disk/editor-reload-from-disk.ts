@@ -103,16 +103,23 @@ async function reconcileAfterFlush(
     if (!stillSameTab(file) || !stillSameTab(decider)) {
       return { kind: 'skipped' }
     }
-    // The loader owns deleted tombstones and grant renewal for files outside the workspace.
-    if (isPathSpecificMissingFileError(error, file.filePath)) {
-      reloadEditorFileThroughWatcherPath(file)
-      return { kind: 'deleted' }
+    const missing = isPathSpecificMissingFileError(error, file.filePath)
+    if (!missing && !isAbsolutePathTab(file)) {
+      return { kind: 'read-failed', error }
     }
-    if (isAbsolutePathTab(file)) {
-      reloadEditorFileThroughWatcherPath(file)
-      return { kind: 'reloaded' }
+    // The loader owns deleted tombstones and grant renewal for files outside the workspace, but an
+    // edit made during the read must reach the store first, and a dirty model is never reloaded.
+    const handedOver = await flushEditorFrames(useAppStore.getState(), decider.id)
+    const settled = stillSameTab(file)
+    const settledDecider = settled ? stillSameTab(decider) : null
+    if (deps.isSuperseded?.() || !settled || !settledDecider) {
+      return { kind: 'skipped' }
     }
-    return { kind: 'read-failed', error }
+    if (!handedOver || isEditorModelDirty(useAppStore.getState(), settledDecider)) {
+      return deps.background ? { kind: 'skipped' } : { kind: 'read-failed', error }
+    }
+    reloadEditorFileThroughWatcherPath(settled)
+    return missing ? { kind: 'deleted' } : { kind: 'reloaded' }
   }
   const live = stillSameTab(file)
   if (!live) {

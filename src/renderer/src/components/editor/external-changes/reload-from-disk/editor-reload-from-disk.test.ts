@@ -45,8 +45,11 @@ vi.mock('@/store/workspaces/catalog/workspace-record-fields', () => ({
 vi.mock('../../autosave/editor-autosave', () => ({ notifyEditorExternalFileChange: mocks.notify }))
 vi.mock('../editor-changed-on-disk-mark', () => ({ markFileChangedOnDisk: mocks.markChanged }))
 vi.mock('../editor-conflict-report-count', () => ({
-  editorConflictReportCount: () => mocks.marks.count,
-  noteEditorConflictReport: () => {}
+  noteEditorConflictReport: () => {},
+  watchEditorConflictReports: () => {
+    const start = mocks.marks.count
+    return { reported: () => mocks.marks.count !== start, stop: () => {} }
+  }
 }))
 vi.mock('../editor-self-write-registry', () => ({ getRecentSelfWrite: mocks.selfWrite }))
 // Each tab is its own model in these tests; sibling rules are covered by the save-queue suites.
@@ -272,6 +275,18 @@ describe('reloadEditorFileFromDisk', () => {
     mocks.read.mockRejectedValue(new Error("ENOENT: no such file or directory, open '/repo/a.md'"))
     expect(await reloadEditorFileFromDisk('/repo/a.md', shownText)).toEqual({ kind: 'deleted' })
     expect(mocks.notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps an edit made during a failing read of a deleted file', async () => {
+    open(tab())
+    mocks.read.mockImplementation(async () => {
+      open(tab({ isDirty: true }))
+      throw new Error("ENOENT: no such file or directory, open '/repo/a.md'")
+    })
+    expect(await reloadEditorFileFromDisk('/repo/a.md', shownText)).toMatchObject({
+      kind: 'read-failed'
+    })
+    expect(mocks.notify).not.toHaveBeenCalled()
   })
 
   it('reports other read failures without touching the tab', async () => {

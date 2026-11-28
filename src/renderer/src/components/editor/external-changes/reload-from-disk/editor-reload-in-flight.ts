@@ -5,18 +5,36 @@ type InFlight = { busy: boolean; spinner: boolean }
 
 const IDLE: InFlight = { busy: false, spinner: false }
 const states = new Map<string, InFlight>()
-// Bumped per model file path when an explicit reload starts, so a silent check of that model (from the
-// same tab, its preview or its source) that overlapped it drops its result.
-const explicitEpochs = new Map<string, number>()
+// Silent checks in flight, by model file path: an explicit reload of that model (from the same tab,
+// its preview or its source) marks them overtaken. Entries exist only while a silent read runs.
+const silentReads = new Map<string, Set<{ overtaken: boolean }>>()
 // Bumped by a fixture reset so timers and cleanups of runs from before it write nothing.
 let resetGeneration = 0
 
-export function explicitReloadEpoch(modelPath: string): number {
-  return explicitEpochs.get(modelPath) ?? 0
+export function noteExplicitReload(modelPath: string): void {
+  for (const read of silentReads.get(modelPath) ?? []) {
+    read.overtaken = true
+  }
 }
 
-export function bumpExplicitReloadEpoch(modelPath: string): void {
-  explicitEpochs.set(modelPath, explicitReloadEpoch(modelPath) + 1)
+/** Registers one silent read of `modelPath`; always `stop()` it when the read settles. */
+export function watchExplicitReloads(modelPath: string): {
+  overtaken: () => boolean
+  stop: () => void
+} {
+  const read = { overtaken: false }
+  const set = silentReads.get(modelPath) ?? new Set<{ overtaken: boolean }>()
+  set.add(read)
+  silentReads.set(modelPath, set)
+  return {
+    overtaken: () => read.overtaken,
+    stop: () => {
+      set.delete(read)
+      if (set.size === 0 && silentReads.get(modelPath) === set) {
+        silentReads.delete(modelPath)
+      }
+    }
+  }
 }
 const subscribers = new Set<() => void>()
 

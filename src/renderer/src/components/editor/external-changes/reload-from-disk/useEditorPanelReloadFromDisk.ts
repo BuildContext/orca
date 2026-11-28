@@ -11,7 +11,7 @@ import {
 import { reloadEditorFileFromDisk } from './editor-reload-from-disk'
 import { isEditorReloadEligible } from './editor-reload-tab-state'
 import { runEditorReloadFromDisk, type EditorReloadUi } from './editor-reload-from-disk-feedback'
-import { explicitReloadEpoch, isEditorReloadInFlight } from './editor-reload-in-flight'
+import { isEditorReloadInFlight, watchExplicitReloads } from './editor-reload-in-flight'
 import { isLocalFileWatchPaused, useLocalFileWatchPaused } from './editor-watch-pause-store'
 import { normalizeRuntimePathForComparison } from '../../../../../../shared/file-access/cross-platform-path'
 
@@ -148,13 +148,15 @@ export function useEditorPanelReloadFromDisk({
           return
         }
         running = true
-        // A click on any tab of this model during the silent read wins: it bumps the epoch.
-        const modelPath = normalizeRuntimePathForComparison(file?.filePath ?? '')
-        const epoch = explicitReloadEpoch(modelPath)
+        // A click on any tab of this model during the silent read wins and this result is dropped.
+        const explicit = watchExplicitReloads(
+          normalizeRuntimePathForComparison(file?.filePath ?? '')
+        )
         void reloadEditorFileFromDisk(activeFileId, fileContentsRef.current[activeFileId], {
           background: true,
-          isSuperseded: () => !active || explicitReloadEpoch(modelPath) !== epoch
+          isSuperseded: () => !active || explicit.overtaken()
         }).finally(() => {
+          explicit.stop()
           running = false
         })
       }, PAUSED_CHECK_DEBOUNCE_MS)

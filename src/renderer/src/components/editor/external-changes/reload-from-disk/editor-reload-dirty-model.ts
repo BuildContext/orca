@@ -11,8 +11,8 @@ import {
 import { setModelExternalMutation } from '../../save/queue/editor-save-rebaseline'
 import { markFileChangedOnDisk } from '../editor-changed-on-disk-mark'
 import {
-  editorConflictReportCount,
-  noteEditorConflictReport
+  noteEditorConflictReport,
+  watchEditorConflictReports
 } from '../editor-conflict-report-count'
 import { joinPath } from '@/lib/path'
 import { isRuntimePathAbsolute } from '../../../../../../shared/file-access/cross-platform-path'
@@ -71,14 +71,16 @@ export async function reconcileDirtyModel(
       return { kind: 'cannot-check-dirty' }
     }
     const conflictAtStart = hasModelConflict(state, decider)
-    const changeGenerationAtStart = editorConflictReportCount(decider.filePath)
+    const reports = watchEditorConflictReports(decider.filePath)
     let disk: { content: string; isBinary: boolean }
     try {
       disk = await readDisk(state, decider, !deps.background)
+      reports.stop()
       if (deps.isSuperseded?.()) {
         return { kind: 'skipped' }
       }
     } catch (error) {
+      reports.stop()
       if (deps.isSuperseded?.()) {
         return { kind: 'skipped' }
       }
@@ -114,7 +116,7 @@ export async function reconcileDirtyModel(
       liveDecider,
       live,
       disk,
-      conflictAtStart && editorConflictReportCount(liveDecider.filePath) === changeGenerationAtStart
+      conflictAtStart && !reports.reported()
     )
   }
 }
