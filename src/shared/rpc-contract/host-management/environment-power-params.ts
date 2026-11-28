@@ -5,12 +5,16 @@ export const EnvironmentPowerWakeParams = lazyZodSchema(() =>
   z.strictObject({
     environment: z.string().min(1),
     intent: z.enum(['open', 'start']),
-    waitMs: z.number().int().nonnegative().optional()
+    waitMs: z.number().int().min(0).max(300_000).optional()
   })
 )
 
 export const EnvironmentPowerStopParams = lazyZodSchema(() =>
-  z.strictObject({ environment: z.string().min(1), acknowledgeAllWorkspaces: z.literal(true) })
+  z.strictObject({
+    environment: z.string().min(1),
+    acknowledgeAllWorkspaces: z.literal(true),
+    waitMs: z.number().int().min(0).max(300_000).optional()
+  })
 )
 
 export const EnvironmentPowerStatusParams = lazyZodSchema(() =>

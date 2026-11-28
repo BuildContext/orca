@@ -64,7 +64,8 @@ function actions(transport: RpcDispatchStreamingOptions | undefined) {
   const context = rpcContextFromTransport(runtime, request, transport, undefined)
   return {
     wake: () => wake.handler({ environment, intent: 'start' }, context),
-    stop: () => stop.handler({ environment, acknowledgeAllWorkspaces: true }, context),
+    stop: () =>
+      stop.handler({ environment, acknowledgeAllWorkspaces: true, waitMs: 12_000 }, context),
     check: () => status.handler({ environment, check: true }, context),
     read: () => status.handler({ environment }, context)
   }
@@ -123,7 +124,7 @@ describe('environment power authority', () => {
     await expect(call.stop()).rejects.toMatchObject(forbidden)
     grants = { wake: false, stop: true }
     await expect(call.wake()).rejects.toMatchObject(forbidden)
-    await expect(call.stop()).resolves.toEqual({ power })
+    await expect(call.stop()).resolves.toEqual({ phase: 'off' })
     grants = { wake: true, stop: true }
     await expect(call.read()).rejects.toMatchObject(forbidden)
     await expect(call.check()).rejects.toMatchObject(forbidden)
@@ -135,7 +136,7 @@ describe('environment power authority', () => {
       const call = actions(owner)
       await expect(call.read()).resolves.toEqual({ power: null })
       await expect(call.check()).resolves.toEqual({ power })
-      await expect(call.stop()).resolves.toEqual({ power })
+      await expect(call.stop()).resolves.toEqual({ phase: 'off' })
       await expect(call.wake()).resolves.toEqual({ opening: 'up' })
     }
     expect(effects).toEqual([
@@ -154,6 +155,8 @@ describe('environment power authority', () => {
       [wake.name, { environment, intent: 'start', program: 'unsafe' }],
       [status.name, { environment, check: true, env: {} }],
       [stop.name, { environment, acknowledgeAllWorkspaces: true, args: [] }],
+      [stop.name, { environment, acknowledgeAllWorkspaces: true, waitMs: 300_001 }],
+      [stop.name, { environment, acknowledgeAllWorkspaces: true, waitMs: -1 }],
       [stop.name, { environment }]
     ] as const) {
       const reply = await dispatcher.dispatch({ ...request, method, params }, cli)

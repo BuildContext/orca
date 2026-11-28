@@ -26,11 +26,7 @@ function formatArg(arg: string): string {
   return arg === '' || /[\r\n]/.test(arg) || arg.startsWith('"') ? JSON.stringify(arg) : arg
 }
 
-export function readPowerForm(
-  form: HTMLFormElement,
-  saved: EnvironmentPowerConfig | null,
-  t: Translate
-): EnvironmentPowerConfig {
+export function readPowerForm(form: HTMLFormElement, t: Translate): EnvironmentPowerConfig {
   const fields = new FormData(form)
   const field = (name: string) => String(fields.get(name) ?? '')
   const lines = (name: string) => (field(name) === '' ? [] : field(name).split('\n'))
@@ -64,8 +60,38 @@ export function readPowerForm(
     },
     passEnv: lines('passEnv').filter((line) => line !== ''),
     autoWakeOnOpen: fields.has('autoWakeOnOpen'),
-    phone: saved?.phone ?? { wake: false, stop: false }
+    phone: { wake: fields.has('phoneWake'), stop: fields.has('phoneStop') }
   }
+}
+
+function PowerPermission({
+  name,
+  label,
+  description,
+  enabled
+}: {
+  name: string
+  label: string
+  description: string
+  enabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <div className="flex items-center justify-between gap-3 border-t pt-3">
+      <div className="space-y-1">
+        <Label htmlFor={id}>{label}</Label>
+        <p id={`${id}-help`} className="text-xs text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      <Switch
+        id={id}
+        name={name}
+        aria-describedby={`${id}-help`}
+        defaultChecked={enabled ?? false}
+      />
+    </div>
+  )
 }
 
 export function EnvironmentPowerFields({
@@ -143,25 +169,33 @@ export function EnvironmentPowerFields({
           defaultValue={config?.passEnv.join('\n') ?? ''}
         />
       </div>
-      <div className="flex items-center justify-between gap-3 border-t pt-3">
-        <div className="space-y-1">
-          <Label htmlFor={`${id}-wake`}>
-            {t('environmentPower.autoWake', 'Start when opening a workspace')}
-          </Label>
-          <p id={`${id}-wake-help`} className="text-xs text-muted-foreground">
-            {t(
-              'environmentPower.autoWakeHelp',
-              'Opening a workspace can start this server and incur provider charges. Restoring a session will not start it.'
-            )}
-          </p>
-        </div>
-        <Switch
-          id={`${id}-wake`}
-          name="autoWakeOnOpen"
-          aria-describedby={`${id}-wake-help`}
-          defaultChecked={config?.autoWakeOnOpen ?? false}
-        />
-      </div>
+      <PowerPermission
+        name="autoWakeOnOpen"
+        label={t('environmentPower.autoWake', 'Start when opening a workspace')}
+        description={t(
+          'environmentPower.autoWakeHelp',
+          'Opening a workspace can start this server and incur provider charges. Restoring a session will not start it.'
+        )}
+        enabled={config?.autoWakeOnOpen}
+      />
+      <PowerPermission
+        name="phoneWake"
+        label={t('environmentPower.phoneWake', 'Start from phone')}
+        description={t(
+          'environmentPower.phoneWakeHelp',
+          'Allow a phone paired directly with this desktop to start this server.'
+        )}
+        enabled={config?.phone.wake}
+      />
+      <PowerPermission
+        name="phoneStop"
+        label={t('environmentPower.phoneStop', 'Stop from phone')}
+        description={t(
+          'environmentPower.phoneStopHelp',
+          'Allow that phone to shut down this server, interrupting sessions in every workspace.'
+        )}
+        enabled={config?.phone.stop}
+      />
     </div>
   )
 }

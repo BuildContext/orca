@@ -63,6 +63,7 @@ export function describeRelayHostListing(
         label: host.label,
         health: host.health,
         relay: relayVerdict(host.health, answer),
+        ...(identity.power ? { power: identity.power } : {}),
         ...(host.installationId ? { installationId: host.installationId } : {}),
         ...(identity.stoppedOnDesktop ? { stoppedOnDesktop: true as const } : {}),
         ...(identity.unavailableOnDesktop ? { unavailableOnDesktop: true as const } : {}),

@@ -26,7 +26,11 @@ import { DEFAULT_REPO_BADGE_COLOR } from '../../../../src/shared/repository/appe
 import { getWorktreeCardDetails } from '../../../../src/shared/worktree/row-display/card-properties'
 import { hostScreenStylesSheet as stylesSheet } from '../host-screen-styles'
 import { useRepoLookById } from '../catalog/host-repo-looks'
-import { HostSectionHeader } from './host-section-header'
+import { HostSectionHeader, ServerPowerHeader } from './host-section-header'
+import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
+import type { MobileRelayHost } from '../../../../src/shared/remote-runtime/relay/mobile-relay-hosts-contract'
+import { serverPowerLabel } from '../../worktree/execution-hosts/server-host-power'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useSlowPendingKeys } from './use-slow-pending-keys'
 import { useHostMutationDrafts } from '../../query/host-mutation-drafts'
 import { workspaceRenameDraftKey } from '../workspace-actions/workspace-rename-sheet'
@@ -50,6 +54,7 @@ export function HostWorkspaceList({
   const rowStyles = useThemedStyles(rowStylesSheet)
   const colors = useMobileColors()
   const colorScheme = useMobileColorScheme()
+  const t = useMobileTranslation()
   const {
     actions,
     activeWorktreeScroll,
@@ -137,7 +142,7 @@ export function HostWorkspaceList({
   const { groupBy, agentActivityDisplayMode } = state.view
   const { toggleCollapsed, toggleWorktreeLineage } = settings
   const { setActionTarget } = state
-  const { openWorktreeSession, openNewWorktreeModal, setWorktreeUnread, togglePin } = actions
+  const { pressWorktreeSession, openNewWorktreeModal, setWorktreeUnread, togglePin } = actions
   const canCreate = connState === 'connected' && !isReadOnly
   const { pinnedIds } = state
   // The writes change identity with every catalog read; rows keep one callback so a poll that
@@ -152,10 +157,53 @@ export function HostWorkspaceList({
   )
   const toggleRowPin = useCallback((row: Worktree) => rowWrites.current.togglePin(row), [])
   const statusLive = connState === 'connected'
+  const visibleHostIds = state.view.filters.visibleHostIds
+  const powerHosts = useMemo(() => {
+    const hosts = new Map<ExecutionHostId, MobileRelayHost>()
+    for (const host of catalog.liveHosts ?? []) {
+      if (host.power && (!visibleHostIds || visibleHostIds.includes(host.hostId))) {
+        hosts.set(host.hostId, host)
+      }
+    }
+    return hosts
+  }, [catalog.liveHosts, visibleHostIds])
+  const { wakeServer, stopServer } = actions
+  const startServer = useCallback(
+    (host: MobileRelayHost) => void wakeServer(host, 'start'),
+    [wakeServer]
+  )
+  const powerHeader = useCallback(
+    (host: MobileRelayHost, showName: boolean) => (
+      <ServerPowerHeader
+        key={host.hostId}
+        host={host}
+        showName={showName}
+        onStart={startServer}
+        onStop={stopServer}
+      />
+    ),
+    [startServer, stopServer]
+  )
+  // Grouping by project (or an empty server) has no host section. Its power actions must still be reachable.
+  const listHeader = useMemo(() => {
+    if (!powerHosts.size) {
+      return pageTitle?.element
+    }
+    const inSections = new Set(sections.map((section) => section.hostHeaderId))
+    return (
+      <>
+        {pageTitle?.element}
+        {[...powerHosts.values()].map((host) =>
+          inSections.has(host.hostId) ? null : powerHeader(host, true)
+        )}
+      </>
+    )
+  }, [powerHosts, powerHeader, sections, pageTitle?.element])
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
       const collapseKey = section.collapseKey ?? section.key
+      const powerHost = section.hostHeaderId && powerHosts.get(section.hostHeaderId)
       return (
         bots.header(section, collapsedGroups, pendingCollapseKeys, toggleCollapsed) ?? (
           <HostSectionHeader
@@ -170,6 +218,7 @@ export function HostWorkspaceList({
             pending={pendingCollapseKeys.has(collapseKey)}
             groupByRepo={groupBy === 'repo'}
             repoLook={groupBy === 'repo' && section.repo ? repoLookById.get(section.repo.id) : null}
+            powerControls={powerHost && powerHeader(powerHost, false)}
             onToggle={toggleCollapsed}
           />
         )
@@ -181,6 +230,8 @@ export function HostWorkspaceList({
       pendingCollapseKeys,
       groupBy,
       repoLookById,
+      powerHosts,
+      powerHeader,
       toggleCollapsed,
       bots
     ]
@@ -192,41 +243,56 @@ export function HostWorkspaceList({
   )
 
   const renderItem = useCallback(
-    ({ item: { row: item, view } }: { item: WorkspaceListItem }) => (
-      <View style={offline && rowStyles.worktreeRowDimmed}>
-        {bots.groupRow(item, view, isReadOnly) ?? (
-          <WorktreeListRow
-            item={item}
-            view={view}
-            isReadOnly={isReadOnly}
-            status={hasWorktreeAgentState(item) ? getWorktreeDotStatus(item) : null}
-            repoColor={repoLookById.get(item.repoId)?.color ?? DEFAULT_REPO_BADGE_COLOR}
-            repoIcon={repoLookById.get(item.repoId)?.icon ?? null}
-            hideRepo={groupBy === 'repo' && !view.showProjectName}
-            cardDetails={cardDetails}
-            agentActivityDisplayMode={agentActivityDisplayMode}
-            onPress={openWorktreeSession}
-            onAgentPress={openWorktreeSession}
-            statusLive={statusLive && !view.hostContextHealthLabel}
-            // A bot's home goes through the bot's own delete, not the workspace menu.
-            onLongPress={item.botHome === true || view.botFacts ? undefined : setActionTarget}
-            onToggleLineage={toggleWorktreeLineage}
-            unsavedName={unsavedRename(renameDrafts, hostId, item)}
-            pairedHostId={hostId ?? null}
-            // worktree.set resolves git worktrees only, so a folder workspace offers no swipe.
-            {...(swipeable(item, view)
-              ? {
-                  onToggleRead: toggleRead,
-                  onTogglePin: toggleRowPin,
-                  pinned: isWorktreePinned(item, pinnedIds)
-                }
-              : {})}
-          />
-        )}
-      </View>
-    ),
+    ({ item: { row: item, view: rowView } }: { item: WorkspaceListItem }) => {
+      const host = item.hostId && powerHosts.get(item.hostId)
+      const power = host?.power
+      // An unhealthy server still has a badge on a cached feed row with no live worktree.ps match.
+      const view =
+        host && power && (power.phase !== 'on' || power.failed)
+          ? {
+              ...rowView,
+              hostContextHostId: host.hostId,
+              hostContextHealthLabel: serverPowerLabel(power, t)
+            }
+          : rowView
+      return (
+        <View style={offline && rowStyles.worktreeRowDimmed}>
+          {bots.groupRow(item, view, isReadOnly) ?? (
+            <WorktreeListRow
+              item={item}
+              view={view}
+              isReadOnly={isReadOnly}
+              status={hasWorktreeAgentState(item) ? getWorktreeDotStatus(item) : null}
+              repoColor={repoLookById.get(item.repoId)?.color ?? DEFAULT_REPO_BADGE_COLOR}
+              repoIcon={repoLookById.get(item.repoId)?.icon ?? null}
+              hideRepo={groupBy === 'repo' && !view.showProjectName}
+              cardDetails={cardDetails}
+              agentActivityDisplayMode={agentActivityDisplayMode}
+              onPress={pressWorktreeSession}
+              onAgentPress={pressWorktreeSession}
+              statusLive={statusLive && !view.hostContextHealthLabel}
+              // A bot's home goes through the bot's own delete, not the workspace menu.
+              onLongPress={item.botHome === true || view.botFacts ? undefined : setActionTarget}
+              onToggleLineage={toggleWorktreeLineage}
+              unsavedName={unsavedRename(renameDrafts, hostId, item)}
+              pairedHostId={hostId ?? null}
+              // worktree.set resolves git worktrees only, so a folder workspace offers no swipe.
+              {...(swipeable(item, view)
+                ? {
+                    onToggleRead: toggleRead,
+                    onTogglePin: toggleRowPin,
+                    pinned: isWorktreePinned(item, pinnedIds)
+                  }
+                : {})}
+            />
+          )}
+        </View>
+      )
+    },
     [
       bots,
+      powerHosts,
+      t,
       renameDrafts,
       hostId,
       isReadOnly,
@@ -237,7 +303,7 @@ export function HostWorkspaceList({
       repoLookById,
       groupBy,
       agentActivityDisplayMode,
-      openWorktreeSession,
+      pressWorktreeSession,
       statusLive,
       setActionTarget,
       toggleWorktreeLineage,
@@ -275,7 +341,7 @@ export function HostWorkspaceList({
 
   return (
     <>
-      {hasRows ? null : pageTitle?.element}
+      {hasRows ? null : listHeader}
 
       {controller.feed?.kind === 'reopen' ? (
         <HostWorkspaceListReopen aboveRows={sections.length > 0} />
@@ -286,7 +352,7 @@ export function HostWorkspaceList({
       {hasRows && (
         <Animated.SectionList
           ref={activeWorktreeScroll.sectionListRef}
-          ListHeaderComponent={pageTitle?.element}
+          ListHeaderComponent={listHeader}
           ListFooterComponent={listState ?? undefined}
           onScroll={pageTitle?.collapsing.onScroll}
           {...pageTitle?.collapsing.touchHandlers}

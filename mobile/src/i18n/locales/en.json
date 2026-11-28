@@ -8868,5 +8868,29 @@
     "hostUnavailable": "That computer isn’t reachable",
     "cloneAccessFailed": "Couldn’t find this repository, or it’s private. Sign in to {{service}} on {{host}} and retry.",
     "cloneFailedLine": "Couldn’t clone {{name}}."
+  },
+  "environmentPower": {
+    "confirmStop": {
+      "title": "Shut down {{name}}?",
+      "message": "Shutting down interrupts sessions in every workspace, including other users’ sessions. Current activity is unknown."
+    },
+    "stop": "Stop",
+    "openStopped": "The server is off or shutting down.",
+    "start": "Start",
+    "phase": {
+      "unknown": "Power state unknown",
+      "off": "Powered off",
+      "on": "Powered on",
+      "starting": "Starting server…",
+      "waiting": "Waiting for Orca server…",
+      "stopping": "Shutting down…"
+    },
+    "failed": {
+      "status": "Power check failed",
+      "start": "Start failed",
+      "readiness": "Server not reachable",
+      "stop": "Shutdown failed"
+    },
+    "checkBeforeRetry": "Check server power before retrying."
   }
 }

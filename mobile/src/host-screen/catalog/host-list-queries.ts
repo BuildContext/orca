@@ -172,7 +172,7 @@ export const hostServerWorkspacesQuery = defineHostQuery<{ deltas: boolean }, Se
       hiddenHostIds: z.array(z.string()).optional()
     }),
     strip: (data) => ({
-      hosts: data.hosts,
+      hosts: data.hosts.map(({ power: _power, ...host }) => host),
       worktrees: data.worktrees.map(withoutAgentState),
       ...(data.hiddenHostIds?.length ? { hiddenHostIds: data.hiddenHostIds } : {})
     })

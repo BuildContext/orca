@@ -11,6 +11,7 @@ import {
 } from '../../../../../shared/remote-runtime/relay/mobile-relay-hosts-contract'
 import { MOBILE_RELAY_HOST_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/relay/mobile-desktop-relay-contract'
 import type { RelayPhoneReader } from '../../../mobile-desktop-relay/mobile-relay-host-rows-announcer'
+import { isEnvironmentPowerPhone } from '../host-management/environment-power-authorization'
 
 // Per relayed server, so a phone's re-read after one row changed hashes that row, not the whole server.
 const rowHashesByServer = new Map<string, WorktreeCatalogRowHashes>()
@@ -45,8 +46,27 @@ export const MOBILE_RELAY_HOSTS_METHODS = [
     name: MOBILE_RELAY_HOSTS_LIST_METHOD,
     permission: 'workspace',
     params: null,
-    handler: async (_params, ctx) =>
-      (await ctx.mobileRelayHosts?.list(capablePhone(ctx, 'relay-host-list'))) ?? { hosts: [] }
+    handler: async (_params, ctx) => {
+      // The catalog hashes the owning phone's full list, so a permissions-only edit announces too.
+      const result = (await ctx.mobileRelayHosts?.list(capablePhone(ctx, 'relay-host-list'))) ?? {
+        hosts: []
+      }
+      if (isEnvironmentPowerPhone(ctx)) {
+        return result
+      }
+      return {
+        hosts: result.hosts.map((host) => {
+          const power = host.power
+          if (!power?.canWake && !power?.canStop) {
+            return host
+          }
+          return {
+            ...host,
+            power: { phase: power.phase, ...(power.failed ? { failed: power.failed } : {}) }
+          }
+        })
+      }
+    }
   }),
   defineMethod({
     name: MOBILE_RELAY_HOST_WORKTREES_METHOD,

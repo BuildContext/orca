@@ -10,6 +10,27 @@ import type { RpcContext } from '../../core'
 
 type PowerAction = 'wake' | 'stop' | 'status'
 
+function isDirectPowerClient(context: RpcContext): boolean {
+  return (
+    !context.plugin && !context.clientCapabilities?.includes(CLI_AGENT_CALLER_CLIENT_CAPABILITY)
+  )
+}
+
+/** Only this authenticated principal can see or exercise the desktop's per-phone power grants. */
+export function isEnvironmentPowerPhone(context: RpcContext): boolean {
+  const { caller, callerScope, pairedDeviceId } = context
+  return (
+    caller?.kind === 'paired-device' &&
+    !caller.agent &&
+    !!pairedDeviceId?.trim() &&
+    caller.deviceId === pairedDeviceId &&
+    callerScope?.kind === 'mobile' &&
+    !callerScope.delegated &&
+    isHostOwnPhone(context) &&
+    isDirectPowerClient(context)
+  )
+}
+
 export function authorizeEnvironmentPower(
   context: RpcContext,
   environment: string,
@@ -17,11 +38,9 @@ export function authorizeEnvironmentPower(
 ): { service: EnvironmentPowerService; source: EnvironmentPowerSource } {
   const service = getEnvironmentPowerService()
   const { caller, callerScope, clientKind, pairedDeviceId, pairedDeviceParentId } = context
-  const directClient =
-    !context.plugin && !context.clientCapabilities?.includes(CLI_AGENT_CALLER_CLIENT_CAPABILITY)
   let source: EnvironmentPowerSource | undefined
   if (
-    directClient &&
+    isDirectPowerClient(context) &&
     (callerScope === undefined || callerScope.kind === 'owner') &&
     pairedDeviceId === undefined &&
     pairedDeviceParentId === undefined
@@ -32,14 +51,7 @@ export function authorizeEnvironmentPower(
       source = 'cli'
     }
   } else if (
-    directClient &&
-    caller?.kind === 'paired-device' &&
-    !caller.agent &&
-    pairedDeviceId?.trim() &&
-    caller.deviceId === pairedDeviceId &&
-    callerScope?.kind === 'mobile' &&
-    !callerScope.delegated &&
-    isHostOwnPhone(context) &&
+    isEnvironmentPowerPhone(context) &&
     action !== 'status' &&
     service?.phone(environment)?.[action] === true
   ) {

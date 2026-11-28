@@ -50,6 +50,10 @@ Current desktop UI pairing offers expire after 10 minutes for mobile and one hou
 
 A paired phone can read workspace files, send terminal input, and control agents on the paired host and connected remote runtimes made available through it. Pairing is not an enterprise read-only or per-repository sandbox. Use a host account with access appropriate to the phone's user, and protect the phone with its OS lock and your organization's device controls.
 
+For a server with [power management](/docs/remote-servers#manage-a-server-that-powers-down), the owning desktop can grant **Start from phone** and **Stop from phone** independently. Both are off by default. Only a phone paired directly with that desktop can use them. The phone never receives the provider commands. Opening the mobile app does not start a server; stopping one requires confirmation and interrupts sessions across all its workspaces.
+
+After you confirm Stop, the desktop owns the shutdown even if the phone disconnects. **Shutting down…** means the request was accepted; **Powered off** appears only after the provider confirms it. You do not need to send Stop again.
+
 The paired desktop can deliver mobile web UI and JavaScript independently of a mobile store update. These assets travel through the authenticated paired connection and are checked against manifest hashes. The desktop is part of the phone's trust boundary; these checks do not provide a separate publisher signature or store review for every downloaded UI bundle.
 
 ### Revoke a phone or respond to a lost device

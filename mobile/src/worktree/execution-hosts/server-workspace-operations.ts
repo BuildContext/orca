@@ -29,17 +29,28 @@ const runtimeHostIdSchema = z.custom<`runtime:${string}`>(
   (value) => typeof value === 'string' && parseExecutionHostId(value)?.kind === 'runtime'
 )
 
+const optionalFlag = z.literal(true).optional().catch(undefined)
+
 // New desktop union arms must not discard the entire server entry.
 const relayHostSchema = z.looseObject({
   hostId: runtimeHostIdSchema,
   label: z.string(),
   health: z.enum(HEALTH).catch('error'),
   relay: z.enum(RELAY).catch('unavailable'),
-  stoppedOnDesktop: z.literal(true).optional().catch(undefined),
-  unavailableOnDesktop: z.literal(true).optional().catch(undefined),
+  stoppedOnDesktop: optionalFlag,
+  unavailableOnDesktop: optionalFlag,
   installationId: z.string().optional().catch(undefined),
-  rowChanges: z.literal(true).optional().catch(undefined),
-  managedOverSsh: z.literal(true).optional().catch(undefined)
+  rowChanges: optionalFlag,
+  managedOverSsh: optionalFlag,
+  power: z
+    .object({
+      phase: z.enum(['unknown', 'on', 'off', 'starting', 'waiting-for-server', 'stopping']),
+      canWake: optionalFlag,
+      canStop: optionalFlag,
+      failed: z.enum(['status', 'start', 'readiness', 'stop']).optional().catch(undefined)
+    })
+    .optional()
+    .catch(undefined)
 }) satisfies z.ZodType<MobileRelayHost>
 
 export const relayHostsListRead = bindDeferredRpcOperation(

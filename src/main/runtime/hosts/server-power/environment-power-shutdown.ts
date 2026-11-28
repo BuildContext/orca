@@ -1,3 +1,4 @@
+import { ENVIRONMENT_POWER_STOP_CONFIRM_MS } from '../../../../shared/remote-runtime/environment-power/environment-power-contract'
 import type { RuntimeHostPowerFailure } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
 import { pollEnvironmentPower } from './environment-power-polling'
 import type { EnvironmentPowerProvider, ProviderVerdict } from './environment-power-provider'
@@ -16,7 +17,7 @@ export async function confirmEnvironmentPowerStop(
   let off = false
   await pollEnvironmentPower(
     signal,
-    180_000,
+    ENVIRONMENT_POWER_STOP_CONFIRM_MS,
     () => 5_000,
     async (bounded) => {
       const verdict = await provider.status(bounded)

@@ -6,7 +6,10 @@ export type EnvironmentPowerSource = 'desktop' | 'cli' | 'phone'
 
 export type EnvironmentPowerService = {
   controller(id: string): EnvironmentPowerController | undefined
-  phone(id: string): { wake: boolean; stop: boolean } | undefined
+  phone(
+    id: string,
+    listedPairing?: { createdAt: number; pairingRevision: number; pairingPublicKeyB64: string }
+  ): { wake: boolean; stop: boolean } | undefined
   check(id: string): Promise<RuntimeHostPower | null>
   wake(
     id: string,
@@ -14,15 +17,31 @@ export type EnvironmentPowerService = {
     source: EnvironmentPowerSource,
     waitMs?: number
   ): Promise<EnvironmentPowerOpening>
-  stop(id: string, source?: EnvironmentPowerSource): Promise<RuntimeHostPower>
+  stop(id: string, source?: EnvironmentPowerSource, waitMs?: number): Promise<RuntimeHostPower>
 }
 
 let desktop: EnvironmentPowerService | undefined
+const powerListeners = new Set<() => void>()
+
+/** A binding can change without a transport snapshot, for instance when no status owner exists. */
+export function notifyEnvironmentPowerChanged(): void {
+  for (const listener of powerListeners) {
+    listener()
+  }
+}
+
+export function onEnvironmentPowerChanged(listener: () => void): () => void {
+  powerListeners.add(listener)
+  return () => powerListeners.delete(listener)
+}
 
 export function registerEnvironmentPowerService(
   service: EnvironmentPowerService | undefined
 ): void {
-  desktop = service
+  if (desktop !== service) {
+    desktop = service
+    notifyEnvironmentPowerChanged()
+  }
 }
 
 export function getEnvironmentPowerService(): EnvironmentPowerService | undefined {

@@ -1,6 +1,10 @@
 import * as z from 'zod'
 import type { ExecutionHostHealth } from '../../execution-host/execution-host-health'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import type {
+  RuntimeHostPowerFailure,
+  RuntimeHostPowerPhase
+} from '../host-status/runtime-host-power'
 
 // Why: both are answered by the paired desktop itself; the phone lists servers the desktop shows.
 export const MOBILE_RELAY_HOSTS_LIST_METHOD = 'mobileRelay.hosts.list'
@@ -15,6 +19,13 @@ export type MobileRelayHost = {
   label: string
   health: ExecutionHostHealth
   relay: MobileRelayHostRelay
+  /** Desktop-local provider state, independent of transport health. Grants apply only to its own phone. */
+  power?: {
+    phase: RuntimeHostPowerPhase
+    canWake?: true
+    canStop?: true
+    failed?: RuntimeHostPowerFailure['stage']
+  }
   /** This desktop's own WSL host, confirmed stopped: a phone never starts it, only the desktop. */
   stoppedOnDesktop?: true
   /** This desktop's own WSL host, not connected there and not known stopped; older phones show "Connecting". */

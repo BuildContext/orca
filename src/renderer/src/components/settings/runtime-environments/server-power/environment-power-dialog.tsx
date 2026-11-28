@@ -95,7 +95,7 @@ export function EnvironmentPowerDialog({
       return
     }
     void run('review', async () => {
-      const config = readPowerForm(form, view.config, t)
+      const config = readPowerForm(form, t)
       const next = await api.getPowerConfig({ environmentId, config })
       if (
         !next.resolvedConfig ||

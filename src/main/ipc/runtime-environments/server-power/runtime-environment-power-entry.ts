@@ -1,3 +1,5 @@
+import type { RuntimeHostPower } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
+import { notifyEnvironmentPowerChanged } from '../../../runtime/hosts/server-power/environment-power-controller-registry'
 import type { ServerPowerOperation } from '../../../runtime/hosts/server-power/server-power-source'
 import {
   getPreferredPairedRuntimeConnection,
@@ -27,6 +29,22 @@ export type PowerEntry = {
   pairingRevision: number
 }
 const starts = new Map<string, Promise<EnvironmentPowerCommandResult<ServerPowerOperation>>>()
+
+/** Prefer the sequenced status publication. A detached owner or an already-seeded snapshot
+ * cannot publish this edge; the relay still needs to reconsider the binding and its grants. */
+export function publishEnvironmentPower(
+  id: string,
+  pairingRevision: number,
+  power: RuntimeHostPower | undefined
+): void {
+  const owner = getOwnedRuntimeEnvironmentStatusOwner(id)
+  const snapshot = owner?.read()
+  if (owner && snapshot?.pairingRevision === pairingRevision && snapshot.power !== power) {
+    owner.setPower(power)
+  } else {
+    notifyEnvironmentPowerChanged()
+  }
+}
 
 export function reconnect(id: string): void {
   reestablishWokenServer(
@@ -94,7 +112,7 @@ export function createEnvironmentPowerEntry(
     ready: () => getRemoteRuntimeSharedControlDiagnostics(id)?.state === 'ready',
     publish: (power) => {
       if (current()) {
-        getOwnedRuntimeEnvironmentStatusOwner(id)?.setPower(power)
+        publishEnvironmentPower(id, pairingRevision, power)
       }
     },
     persistOff: async (at) => {

@@ -159,11 +159,18 @@ export class EnvironmentPowerController {
     })
   }
 
-  stop(): Promise<RuntimeHostPower> {
+  stop(waitMs?: number): Promise<RuntimeHostPower> {
     if (this.power.consent !== 'granted' || this.generation.signal.aborted) {
       return Promise.reject(new Error('Server power commands are not armed.'))
     }
-    return this.stopping ?? this.shutdown(true)
+    // shutdown accepts synchronously; this timer bounds only the caller, never the operation.
+    const completion = this.stopping ?? this.shutdown(true)
+    if (waitMs === undefined) {
+      return completion
+    }
+    const receipt = Promise.withResolvers<RuntimeHostPower>()
+    const timer = setTimeout(() => receipt.resolve(this.power), waitMs)
+    return Promise.race([completion, receipt.promise]).finally(() => clearTimeout(timer))
   }
 
   private shutdown(issueCommand: boolean): Promise<RuntimeHostPower> {
