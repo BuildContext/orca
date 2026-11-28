@@ -349,6 +349,21 @@ describe('reloadEditorFileFromDisk', () => {
     expect(mocks.notify).not.toHaveBeenCalled()
   })
 
+  it('keeps a frame edit made while a dirty read turned clean', async () => {
+    open(tab({ isDirty: true }))
+    // Before the read the frame hands over; afterwards it holds an edit it can't hand over.
+    mocks.flushResults = [true, false]
+    mocks.read.mockImplementation(async () => {
+      // A save settles during the read, leaving the model clean but the disk older than the frame.
+      open(tab())
+      return { content: 'agent write', isBinary: false }
+    })
+    expect(await reloadEditorFileFromDisk('/repo/a.md', shownText)).toEqual({
+      kind: 'cannot-check-dirty'
+    })
+    expect(mocks.notify).not.toHaveBeenCalled()
+  })
+
   it('decides nothing from a clean read that a save overtook', async () => {
     open(tab())
     mocks.read.mockImplementation(async () => {

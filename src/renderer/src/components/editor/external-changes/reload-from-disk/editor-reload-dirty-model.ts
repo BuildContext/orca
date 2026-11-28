@@ -25,6 +25,7 @@ import {
   type EditorReloadDeps,
   type EditorReloadOutcome
 } from './editor-reload-tab-state'
+import { flushEditorFrames } from '../../save/flush/editor-pending-flush'
 
 // A dirty model is never reloaded: a differing disk raises the conflict banner instead.
 
@@ -109,7 +110,20 @@ export async function reconcileDirtyModel(
       ) {
         return { kind: 'unchanged' }
       }
-      reloadEditorFileThroughWatcherPath(live)
+      // A custom editor frame may hold an edit made during the read; it must land before a reload.
+      const handedOver = await flushEditorFrames(useAppStore.getState(), liveDecider.id)
+      const settled = stillSameTab(live)
+      const settledDecider = settled ? stillSameTab(liveDecider) : null
+      if (deps.isSuperseded?.() || !settled || !settledDecider) {
+        return { kind: 'skipped' }
+      }
+      if (!handedOver) {
+        return deps.background ? { kind: 'skipped' } : { kind: 'cannot-check-dirty' }
+      }
+      if (isEditorModelDirty(useAppStore.getState(), settledDecider)) {
+        return reconcileDirtyModelWithDisk(settledDecider, settled, disk, false)
+      }
+      reloadEditorFileThroughWatcherPath(settled)
       return { kind: 'reloaded' }
     }
     return reconcileDirtyModelWithDisk(
