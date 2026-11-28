@@ -1,5 +1,7 @@
 import { ipcMain } from 'electron'
 import { watcherLifecycleState } from './filesystem-watcher-lifecycle-state'
+import { setSharedWatcherDeliveryStallListener } from '../watcher-process/parcel-watcher-process'
+import { setLocalWatcherDeliveryStalled } from './filesystem-watcher-pause-state'
 import {
   localWatchResultFor,
   subscribeLocalWatcher,
@@ -9,6 +11,7 @@ import type { WatchWorktreeResult } from '../../../../shared/file-watch/watch-wo
 import type { FsChangedPayload } from '../../../../shared/file-watch/filesystem-change-event'
 
 export function registerFilesystemWatcherHandlers(): void {
+  setSharedWatcherDeliveryStallListener(setLocalWatcherDeliveryStalled)
   ipcMain.handle(
     'fs:watchWorktree',
     async (
