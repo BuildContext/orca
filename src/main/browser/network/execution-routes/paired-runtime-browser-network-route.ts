@@ -16,6 +16,7 @@ import { browserNetworkTunnelAttach } from './browser-network-tunnel-attach'
 const outboundMemoryBudgets = new BrowserNetworkTunnelOutboundMemoryBudgetRegistry()
 
 type PairedRuntimeBrowserNetworkRouteOptions = {
+  environmentId: string
   connection: PairedRuntimeConnection
   lease: BrowserHostLeaseAuthority
   executionHostRevision: number
@@ -139,6 +140,7 @@ export class PairedRuntimeBrowserNetworkRoute {
     }
     const { lease } = this.options
     const transport = new PairedRuntimeBrowserNetworkTransport({
+      environmentId: this.options.environmentId,
       connection: this.options.connection,
       attach: browserNetworkTunnelAttach(
         lease,
@@ -276,15 +278,7 @@ export class PairedRuntimeBrowserNetworkRoute {
       [transportError, recoveryError],
       `Browser network route transport closed and could not be rebuilt: ${transportError.message}`
     )
-    if (!this.options.onUnavailable) {
-      this.reportError(unavailable)
-      return
-    }
-    try {
-      this.options.onUnavailable(unavailable)
-    } catch {
-      // A reporting callback cannot keep a dead route alive.
-    }
+    this.reportError(unavailable, this.options.onUnavailable)
   }
 
   private async closeRoute(error: Error): Promise<void> {
@@ -305,9 +299,9 @@ export class PairedRuntimeBrowserNetworkRoute {
     }
   }
 
-  private reportError(error: Error): void {
+  private reportError(error: Error, report = this.options.onError): void {
     try {
-      this.options.onError?.(error)
+      report?.call(this.options, error)
     } catch {
       // A reporting callback cannot prevent route cleanup.
     }

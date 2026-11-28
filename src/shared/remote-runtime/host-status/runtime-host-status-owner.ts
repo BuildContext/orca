@@ -19,6 +19,7 @@ type StatusOwnerOptions = {
   environmentId: string
   pairingRevision: number
   persistent?: boolean
+  hold?: () => RuntimeHostStatusSnapshot['hold'] | null
   request: (signal: AbortSignal) => Promise<RuntimeHostStatusResponse>
   verified: (response: Extract<RuntimeHostStatusResponse, { ok: true }>, active: boolean) => boolean
   publish: (snapshot: RuntimeHostStatusSnapshot) => void
@@ -248,6 +249,7 @@ export class RuntimeHostStatusOwner {
       this.update({
         checkedAt: Date.now(),
         verification: blockedReason ? 'blocked' : 'unavailable',
+        hold: this.options.hold?.() ?? undefined,
         ...(blockedReason ? { blockedReason } : {})
       })
       this.scheduleRetry()
@@ -301,11 +303,12 @@ export class RuntimeHostStatusOwner {
   }
 
   private update(patch: Partial<RuntimeHostStatusSnapshot>): void {
-    const { blockedReason, ...next } = { ...this.snapshot, ...patch }
+    const { blockedReason, hold, ...next } = { ...this.snapshot, ...patch }
     // Why: a retired owner is a disconnect, not a refusal, so it never carries a reason.
     const keepReason = blockedReason && next.verification === 'blocked' && !next.retired
     this.snapshot = {
       ...next,
+      ...(hold && next.verification === 'unavailable' && !next.retired ? { hold } : {}),
       ...(keepReason ? { blockedReason } : {}),
       sequence: ++publicationSequence
     }

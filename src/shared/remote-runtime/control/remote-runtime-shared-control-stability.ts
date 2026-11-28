@@ -46,7 +46,7 @@ export class SharedControlReadinessTimer {
       | 'readyDeadlineMs'
       | 'appHeartbeat'
       | 'isManuallyDisconnected'
-      | 'prepareSleepCheck'
+      | 'prepareHostHold'
     >,
     private readonly args: {
       getState: () => SharedControlConnectionState

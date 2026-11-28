@@ -28,12 +28,9 @@ import {
 import { isRuntimeEnvironmentManuallyDisconnected } from '../connectivity/runtime-environment-manual-disconnect'
 import { runtimeEnvironmentChangedFailure } from '../requests/runtime-environment-revision-guard'
 import { resolveManagedRuntimeEnvironment } from '../managed-orcad/runtime-environment-managed-tunnel'
-import { isRecipeVmEnvironmentAsleep } from '../../../ephemeral-vm/recipe-vm-asleep'
+import { runtimeHostTransportHold } from '../../../runtime/hosts/runtime-host-admission'
 import { noteRuntimeEnvironmentStatusContact } from './runtime-environment-contact-loss'
-import {
-  RUNTIME_ENVIRONMENT_ASLEEP_ERROR_CODE,
-  RUNTIME_ENVIRONMENT_ASLEEP_MESSAGE
-} from '../../../../shared/remote-runtime/recipe-vm-wake'
+import { assertRuntimeHostAdmitted } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
 
 const statusListeners = new Set<(snapshot: RuntimeHostStatusSnapshot) => void>()
 
@@ -80,18 +77,15 @@ export function createRuntimeEnvironmentStatusOwner(
   }
 ): RuntimeHostStatusOwner {
   const connection = getPreferredPairedRuntimeConnection(environment)
+  const check = () => runtimeHostTransportHold(userDataPath, environment)
   let evidence = captureRuntimeEnvironmentCapabilityEvidence(environment.id, connection)
   const probe = async (signal: AbortSignal): Promise<RuntimeHostStatusResponse> => {
     const incarnation = getRuntimeEnvironmentCapabilityIncarnation(environment.id)
     const isCurrent = (): boolean =>
       getRuntimeEnvironmentCapabilityIncarnation(environment.id) === incarnation
-    // A sleeping VM's health probe would be the dial that wakes it; answer without dialing.
-    // (A tunnelled server is refused the same way by its preparation below.)
-    if (await isRecipeVmEnvironmentAsleep(userDataPath, environment.id)) {
-      return runtimeHostStatusFailure(
-        RUNTIME_ENVIRONMENT_ASLEEP_ERROR_CODE,
-        RUNTIME_ENVIRONMENT_ASLEEP_MESSAGE
-      )
+    const hold = check()
+    if (hold) {
+      return runtimeHostStatusFailure(hold.code, hold.message)
     }
     signal.throwIfAborted()
     if (!isCurrent()) {
@@ -129,7 +123,9 @@ export function createRuntimeEnvironmentStatusOwner(
             signal,
             ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
             undefined,
-            undefined
+            undefined,
+            undefined,
+            async () => () => assertRuntimeHostAdmitted(check())
           ))
     } catch (error) {
       response = runtimeHostStatusError(error)
@@ -147,6 +143,7 @@ export function createRuntimeEnvironmentStatusOwner(
   return new RuntimeHostStatusOwner({
     environmentId: environment.id,
     pairingRevision: environment.pairingRevision ?? environment.createdAt,
+    hold: check,
     // Each probe's outcome is evidence for whether the server's host is still there (#34089).
     request: async (signal) => {
       try {

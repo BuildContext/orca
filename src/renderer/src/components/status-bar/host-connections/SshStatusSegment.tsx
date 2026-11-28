@@ -233,6 +233,7 @@ export function SshStatusSegment(): React.JSX.Element | null {
             key={host.id}
             label={host.label}
             state={host.state}
+            holdReason={host.snapshot?.hold?.message}
             detail={runtimeHostConnectionDetail(host.remoteControl, t)}
             diagnostics={host.remoteControl}
             blocked={host.blocked}
@@ -254,6 +255,7 @@ export function SshStatusSegment(): React.JSX.Element | null {
             key={host.id}
             label={host.label}
             state={host.state}
+            holdReason={host.snapshot?.hold?.message}
             detail={runtimeHostConnectionDetail(host.remoteControl, t)}
             diagnostics={host.remoteControl}
             blocked={host.blocked}

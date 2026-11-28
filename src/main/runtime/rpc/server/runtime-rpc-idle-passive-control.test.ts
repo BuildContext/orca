@@ -8,6 +8,7 @@ import { pairedRuntimeConnectionFromOffer } from '../../../../shared/remote-runt
 import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY } from '../../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
 import { RUNTIME_IDLE_STOPPED_ERROR_CODE } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-stop-signal'
+import { WSL_IDLE_STOP_HOLD } from '../../../../shared/remote-runtime/host-status/runtime-host-hold'
 import { defineMethod, defineStreamingMethod } from '../core'
 import { STATUS_METHODS } from '../methods/host-management/status'
 import { OrcaRuntimeService } from '../../orca-runtime'
@@ -80,7 +81,7 @@ async function startHostAndDesktop() {
     pairedRuntimeConnectionFromOffer(parsePairingCode(offer.pairingUrl)!),
     {
       clientCapabilities: [IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY],
-      isIdleStopped: () => idleStopped,
+      prepareHostHold: async () => () => (idleStopped ? WSL_IDLE_STOP_HOLD : null),
       onIdleStop: () => {
         idleStopped = true
       }

@@ -1,3 +1,4 @@
+import type { RuntimeHostHold } from '../host-status/runtime-host-hold'
 import type { RuntimeRpcResponse } from '../rpc/runtime-rpc-envelope'
 import type { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import type { RemoteRuntimePreparedRequest } from '../requests/remote-runtime-prepared-request-admission'
@@ -120,12 +121,10 @@ export type RemoteRuntimeSharedControlConnectionOptions = {
   clientCapabilities?: readonly RuntimeCapability[]
   isManuallyDisconnected?: () => boolean
   isCapabilityPaused?: () => boolean
-  /** Orca's own idle stop holds this server down: no socket is opened or retried until cleared. */
-  isIdleStopped?: () => boolean
+  /** Resolve the pairing once, then check the current hold without yielding before a dial. */
+  prepareHostHold?: () => Promise<() => RuntimeHostHold | null>
   /** The server closed this socket saying it stopped idle, before the close is handled. */
   onIdleStop?: () => void
-  /** The server's VM is asleep: no socket is opened or retried until its workspace wakes it. */
-  prepareSleepCheck?: () => (() => boolean) | Promise<() => boolean>
   /** Publishes local transport diagnostics after a meaningful state transition. */
   onDiagnosticsChanged?: (diagnostics: RemoteRuntimeSharedConnectionDiagnostics) => void
   /** Any inbound frame, ping or pong on the current socket. */
