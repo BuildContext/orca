@@ -170,7 +170,11 @@ export const hostServerWorkspacesQuery = defineHostQuery<{ deltas: boolean }, Se
       ),
       worktrees: z.array(storedWorktreeRow)
     }),
-    strip: (data) => ({ hosts: data.hosts, worktrees: data.worktrees.map(withoutAgentState) })
+    // Power phases and phone permissions describe this connection, never a cold launch.
+    strip: (data) => ({
+      hosts: data.hosts.map(({ power: _power, ...host }) => host),
+      worktrees: data.worktrees.map(withoutAgentState)
+    })
   }
 })
 

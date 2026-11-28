@@ -124,6 +124,7 @@ export class RelayHostListAnnouncer {
       this.hosts.onStatusChanged(check),
       this.hosts.onEnvironmentRetired(check),
       this.hosts.onCatalogChanged?.(check),
+      this.hosts.onPowerChanged?.(check),
       this.sources.onClientEvent((event) => {
         // SSH targets carry managed servers' labels and health; host label overrides live in settings.
         if (
@@ -134,6 +135,8 @@ export class RelayHostListAnnouncer {
         }
       })
     ]
+    // Close the gap between taking the first reader's snapshot and installing these watches.
+    check()
     return () => {
       for (const stop of stops) {
         stop?.()

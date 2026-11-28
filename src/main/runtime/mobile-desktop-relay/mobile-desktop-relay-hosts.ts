@@ -4,6 +4,7 @@ import type { RuntimeEnvironmentSource } from '../../../shared/remote-runtime/ho
 import type { RuntimeEnvironmentStatus } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { SshConnectionState } from '../../../shared/remote-runtime/ssh/ssh-types'
+import type { MobileRelayHost } from '../../../shared/remote-runtime/relay/mobile-relay-hosts-contract'
 import type { BrowserPageCreationPlacement } from '../../../shared/browser/client-hosting/browser-client-host-placement'
 
 export type MobileDesktopRelayHost = {
@@ -28,6 +29,7 @@ export type MobileDesktopRelayHostListing = {
   runtimeId: string | null
   /** The desktop's own device id on that server, as pairing recorded it. */
   pairedDeviceId?: string
+  power?: MobileRelayHost['power']
   /** This desktop's own WSL host, confirmed stopped: only the desktop may start it. */
   stoppedOnDesktop?: true
   /** This desktop's own WSL host, not connected here (yet unconfirmed stopped). */
@@ -80,6 +82,8 @@ export type MobileDesktopRelayHosts = {
   ) => () => void
   /** The saved server list was edited (added, renamed, removed), here or by the CLI. */
   onCatalogChanged?: (listener: () => void) => () => void
+  /** A desktop power binding changed without a transport status publication. */
+  onPowerChanged?: (listener: () => void) => () => void
   /** Windowless server events: onChange fires on ready, catalog changes and reconnect replay.
    * catalog is false only for worktreesChanged; repo/project-group writes never emit that event alone. */
   watchChanges: (

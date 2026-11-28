@@ -1,4 +1,7 @@
 import {
+  ENVIRONMENT_POWER_ACTION_TIMEOUT_MS,
+  ENVIRONMENT_POWER_STOP_CONFIRM_MS,
+  type EnvironmentPowerStopReceipt,
   ENVIRONMENT_POWER_STATUS_METHOD,
   ENVIRONMENT_POWER_STOP_METHOD,
   ENVIRONMENT_POWER_WAKE_METHOD,
@@ -22,7 +25,7 @@ async function desktopPower(
   environment: string,
   action: 'open' | 'start' | 'stop' | 'status',
   options: { check?: boolean; acknowledgeAllWorkspaces?: true } = {}
-): Promise<Opening | Snapshot> {
+): Promise<Opening | Snapshot | EnvironmentPowerStopReceipt> {
   // Explicit nulls select the owning desktop, not the CLI's inherited remote pairing.
   const { RuntimeClient } = await import('../client.js')
   const desktop = new RuntimeClient(userDataPath, undefined, null, null)
@@ -37,10 +40,13 @@ async function desktopPower(
   }
   if (action === 'stop') {
     return (
-      await desktop.call<Snapshot>(
+      await desktop.call<EnvironmentPowerStopReceipt>(
         ENVIRONMENT_POWER_STOP_METHOD,
         { environment, acknowledgeAllWorkspaces: options.acknowledgeAllWorkspaces },
-        { timeoutMs: 24 * 60_000 }
+        {
+          timeoutMs:
+            2 * ENVIRONMENT_POWER_ACTION_TIMEOUT_MS + ENVIRONMENT_POWER_STOP_CONFIRM_MS + 60_000
+        }
       )
     ).result
   }
@@ -75,7 +81,7 @@ export async function callDesktopEnvironmentPower(
   selector: string,
   action: 'status' | 'start' | 'stop',
   options: { check?: boolean; acknowledgeAllWorkspaces?: true }
-): Promise<Opening | Snapshot> {
+): Promise<Opening | Snapshot | EnvironmentPowerStopReceipt> {
   const environment = await resolveEnvironment(root, selector)
   return desktopPower(root, environment.id, action, options)
 }
@@ -115,7 +121,7 @@ export async function prepareEnvironmentPowerCall(
     if ('opening' in result) {
       return
     }
-    if (result.power) {
+    if ('power' in result && result.power) {
       const held = runtimeHostPowerRefusal(result.power)
       if (held) {
         throw new RuntimeClientError(held.code, held.message)

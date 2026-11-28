@@ -1,3 +1,7 @@
+import {
+  ENVIRONMENT_POWER_STOP_METHOD,
+  ENVIRONMENT_POWER_WAKE_METHOD
+} from '../../../../shared/remote-runtime/environment-power/environment-power-contract'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 
 /** Phone methods the relaying Mac always answers itself, even when the call names a server. */
@@ -23,6 +27,9 @@ export const PAIRED_DESKTOP_METHODS = [
   'mobileRelay.hosts.list',
   'mobileRelay.hosts.worktrees',
   'mobileRelay.hosts.unwatchRows',
+  // Provider power is owned by this desktop. The phone reads its state only from the list.
+  ENVIRONMENT_POWER_WAKE_METHOD,
+  ENVIRONMENT_POWER_STOP_METHOD,
   // The sidebar's Project grouping inputs, as the desktop window last published them.
   'mobileRelay.projectSections',
   'speech.dictation.cancel',

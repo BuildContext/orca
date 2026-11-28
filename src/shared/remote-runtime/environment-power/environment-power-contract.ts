@@ -12,6 +12,10 @@ export const ENVIRONMENT_POWER_STOP_METHOD = 'runtimeEnvironment.power.stop'
 export const ENVIRONMENT_POWER_STATUS_METHOD = 'runtimeEnvironment.power.status'
 
 export type EnvironmentPowerOpening = 'up' | 'slept' | 'waking' | 'wake-failed'
+export type EnvironmentPowerStopReceipt = { phase: 'stopping' | 'off' }
+
+export const ENVIRONMENT_POWER_ACTION_TIMEOUT_MS = 10 * 60_000
+export const ENVIRONMENT_POWER_STOP_CONFIRM_MS = 3 * 60_000
 
 /** Deliberately provider-independent: these errors also reach the CLI and paired phones. */
 export function runtimeHostPowerRefusal(power: RuntimeHostPower): RemoteRuntimeClientError | null {

@@ -31550,6 +31550,8 @@
     "settingsMenu": "Power…",
     "start": "Start",
     "shuttingDown": "Shutting down",
-    "autoWakeHelp": "Opening a workspace can start this server and incur provider charges. Restoring a session will not start it."
+    "autoWakeHelp": "Opening a workspace can start this server and incur provider charges. Restoring a session will not start it.",
+    "phoneWakeHelp": "Allow a phone paired directly with this desktop to start this server.",
+    "phoneStopHelp": "Allow that phone to shut down this server, interrupting sessions in every workspace."
   }
 }

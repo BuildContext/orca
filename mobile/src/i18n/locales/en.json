@@ -8576,5 +8576,29 @@
     "headerMissing": "Fill in {{header}} to add this server.",
     "servers": "Servers",
     "unreadable": "Saved sign-in or key can’t be opened. Sign in again."
+  },
+  "environmentPower": {
+    "confirmStop": {
+      "title": "Shut down {{name}}?",
+      "message": "Shutting down interrupts sessions in every workspace, including other users’ sessions. Current activity is unknown."
+    },
+    "stop": "Stop",
+    "openStopped": "The server is off or shutting down.",
+    "start": "Start",
+    "phase": {
+      "unknown": "Power state unknown",
+      "off": "Powered off",
+      "on": "Powered on",
+      "starting": "Starting server…",
+      "waiting": "Waiting for Orca server…",
+      "stopping": "Shutting down…"
+    },
+    "failed": {
+      "status": "Power check failed",
+      "start": "Start failed",
+      "readiness": "Server not reachable",
+      "stop": "Shutdown failed"
+    },
+    "checkBeforeRetry": "Check server power before retrying."
   }
 }

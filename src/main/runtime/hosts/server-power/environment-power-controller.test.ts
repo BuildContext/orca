@@ -115,8 +115,10 @@ it('a later stop releases held opens as slept, fences stale readiness and waits 
     vm.providerReportsRunning()
     await controller.check()
     await vm.probing.promise
+    const accepted = controller.stop(0)
     const stopped = controller.stop()
     expect(await Promise.all([first, second])).toEqual(['slept', 'slept'])
+    expect((await accepted).phase).toBe('stopping')
     await expect(controller.ensureStarted()).rejects.toMatchObject({
       code: 'runtime_environment_asleep'
     })

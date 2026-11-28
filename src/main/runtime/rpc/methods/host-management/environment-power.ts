@@ -3,6 +3,7 @@ import {
   ENVIRONMENT_POWER_STOP_METHOD,
   ENVIRONMENT_POWER_WAKE_METHOD
 } from '../../../../../shared/remote-runtime/environment-power/environment-power-contract'
+import { RemoteRuntimeClientError } from '../../../../../shared/remote-runtime/remote-runtime-client-error'
 import {
   EnvironmentPowerStatusParams,
   EnvironmentPowerStopParams,
@@ -25,9 +26,18 @@ export const ENVIRONMENT_POWER_METHODS = [
     name: ENVIRONMENT_POWER_STOP_METHOD,
     permission: 'workspace',
     params: EnvironmentPowerStopParams,
-    handler: async ({ environment }, context) => {
+    handler: async ({ environment, waitMs }, context) => {
       const { service, source } = authorizeEnvironmentPower(context, environment, 'stop')
-      return { power: await service.stop(environment, source) }
+      const power = await service.stop(environment, source, waitMs)
+      if (power.phase !== 'stopping' && power.phase !== 'off') {
+        throw new RemoteRuntimeClientError(
+          'runtime_error',
+          power.failure
+            ? `Server shutdown failed (${power.failure.stage}: ${power.failure.reason}).`
+            : 'The shutdown was superseded. Check the server’s power state.'
+        )
+      }
+      return { phase: power.phase }
     }
   }),
   defineMethod({

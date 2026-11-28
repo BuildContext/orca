@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { ENVIRONMENT_POWER_ACTION_TIMEOUT_MS } from '../../../../shared/remote-runtime/environment-power/environment-power-contract'
 import { buildRecipeInheritedEnv } from '../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-recipe-env'
 import type { PowerCommand } from '../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
 import { resolveCommandOnLocalPath } from '../../../ipc/command-path/command-path-resolver'
@@ -89,7 +90,7 @@ export async function runEnvironmentPowerCommand(
         program,
         args: command.args,
         env: buildRecipeInheritedEnv(process.env, [...NETWORK_ENV, ...passEnv]),
-        timeoutMs: operation === 'status' ? 30_000 : 600_000,
+        timeoutMs: operation === 'status' ? 30_000 : ENVIRONMENT_POWER_ACTION_TIMEOUT_MS,
         maxOutputBytes: MAX_OUTPUT_BYTES,
         killOnOutputLimit: true,
         terminationBarrier: true

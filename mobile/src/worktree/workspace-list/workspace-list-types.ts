@@ -101,6 +101,8 @@ export type Section = {
   /** The view's collapse key when it differs from `key`; a header's copies share it. */
   collapseKey?: string
   title: string
+  /** The server/desktop section itself, never a project or group nested under it. */
+  hostHeaderId?: ExecutionHostId
   icon?: 'pin'
   repo?: SectionRepo
   isProjectGroup?: boolean

@@ -185,16 +185,12 @@ function powerCommand(action: 'status' | 'start' | 'stop'): CommandHandler {
       check: flags.get('check') === true,
       ...(action === 'stop' ? { acknowledgeAllWorkspaces: true } : {})
     })
-    if ('power' in result && action === 'stop' && result.power?.phase !== 'off') {
-      throw new RuntimeClientError(
-        'runtime_error',
-        `The desktop could not confirm that ${selector} is powered off.`,
-        result
-      )
-    }
     printResult(localSuccess(result), json, (value) => {
       if ('opening' in value) {
         return `${selector}: paired Orca server ready`
+      }
+      if ('phase' in value) {
+        return `${selector}: ${value.phase}`
       }
       if (!value.power) {
         return `${selector}: power management not configured`

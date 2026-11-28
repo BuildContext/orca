@@ -1,4 +1,5 @@
 import { MOBILE_RELAY_HOSTS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../../src/shared/remote-runtime/relay/mobile-desktop-relay-contract'
+import { HOST_ENVIRONMENT_POWER_CAPABILITY } from '../../../../src/shared/remote-runtime/environment-power/environment-power-contract'
 import { WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../../src/shared/remote-runtime/protocol/worktree-runtime-capabilities'
 import { readWorktreeFirstPage } from '../../worktree/catalog/worktree-catalog-first-page'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
@@ -133,7 +134,14 @@ export function useHostWorktreeCatalog(args: {
   const announcesHosts = hostCapabilities.includes(
     MOBILE_RELAY_HOSTS_CHANGED_EVENT_RUNTIME_CAPABILITY
   )
-  useRelayHosts(subscribed && relays && announcesHosts ? client : null, hostCapabilities)
+  const liveHosts = useRelayHosts(
+    subscribed &&
+      relays &&
+      (announcesHosts || hostCapabilities.includes(HOST_ENVIRONMENT_POWER_CAPABILITY))
+      ? client
+      : null,
+    hostCapabilities
+  )
   const servers = useHostQuery(
     hostServerWorkspacesQuery,
     host,
@@ -317,6 +325,7 @@ export function useHostWorktreeCatalog(args: {
   }, [connState, hostId, queryClient])
 
   return {
+    liveHosts,
     fetchWorktrees,
     onRefresh,
     refreshing,

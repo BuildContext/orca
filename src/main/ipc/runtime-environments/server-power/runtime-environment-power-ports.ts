@@ -25,12 +25,12 @@ import {
   runtimeEnvironmentManualDisconnectReason
 } from '../connectivity/runtime-environment-manual-disconnect'
 import {
-  getOwnedRuntimeEnvironmentStatusOwner,
   getRuntimeEnvironmentStatusOwner,
   holdRuntimeEnvironmentPowerConnections
 } from '../connections/runtime-environment-request-connections'
 import {
   createEnvironmentPowerEntry,
+  publishEnvironmentPower,
   reconnect,
   type PowerEntry
 } from './runtime-environment-power-entry'
@@ -49,7 +49,7 @@ function retireEntry(id: string): void {
   }
   entries.delete(id)
   entry.controller.dispose()
-  getOwnedRuntimeEnvironmentStatusOwner(id)?.setPower(undefined)
+  publishEnvironmentPower(id, entry.pairingRevision, undefined)
 }
 
 export function invalidateEnvironmentPower(id: string): void {
@@ -110,11 +110,11 @@ export function reloadEnvironmentPower(id: string): Promise<void> {
         () => reloadEnvironmentPower(id)
       )
       entries.set(id, entry)
-      const owner = await getRuntimeEnvironmentStatusOwner(root, id)
+      await getRuntimeEnvironmentStatusOwner(root, id)
       if (entries.get(id) !== entry) {
         return
       }
-      owner.setPower(entry.controller.read())
+      publishEnvironmentPower(id, entry.pairingRevision, entry.controller.read())
       if (
         disconnectedForPower.delete(id) &&
         !isRuntimeHostPowerHeld(entry.controller.read().phase)
@@ -182,14 +182,19 @@ export async function wakeEnvironmentPower(
 
 export async function stopEnvironmentPower(
   id: string,
-  source: EnvironmentPowerSource = 'desktop'
+  source: EnvironmentPowerSource = 'desktop',
+  waitMs?: number
 ): Promise<RuntimeHostPower> {
   await reloadEnvironmentPower(id)
   const entry = requireEntry(id)
   if (source === 'phone' && !entry.state.record.phone.stop) {
     throw new RemoteRuntimeClientError('forbidden', 'Phone stop is not allowed for this server.')
   }
-  return entry.controller.stop()
+  const wait =
+    source === 'phone'
+      ? Math.min(waitMs ?? RECIPE_VM_PHONE_OPEN_HOLD_MS, RECIPE_VM_PHONE_OPEN_HOLD_MS)
+      : waitMs
+  return entry.controller.stop(wait)
 }
 
 export function getEnvironmentPowerLocalDetail(id: string): string | undefined {
@@ -198,9 +203,21 @@ export function getEnvironmentPowerLocalDetail(id: string): string | undefined {
 
 export const desktopEnvironmentPowerService: EnvironmentPowerService = {
   controller: (id) => entries.get(id)?.controller,
-  phone: (id) => {
+  phone: (id, listedPairing) => {
     const entry = entries.get(id)
-    return entry?.consent === 'granted' ? entry.state.record.phone : undefined
+    if (!entry || entry.consent !== 'granted') {
+      return undefined
+    }
+    const { record } = entry.state
+    if (
+      listedPairing &&
+      (entry.pairingRevision !== listedPairing.pairingRevision ||
+        record.createdAt !== listedPairing.createdAt ||
+        record.pairingPublicKeyB64 !== listedPairing.pairingPublicKeyB64)
+    ) {
+      return undefined
+    }
+    return record.phone
   },
   wake: wakeEnvironmentPower,
   stop: stopEnvironmentPower,

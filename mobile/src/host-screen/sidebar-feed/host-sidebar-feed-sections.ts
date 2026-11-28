@@ -157,7 +157,13 @@ export function buildHostFeedSections(sources: HostFeedListSources): Section[] {
     switch (row.type) {
       case 'host-header':
         sectionHostId = row.hostId
-        push({ key: row.key, title: row.label, count: row.count, data: [] })
+        push({
+          key: row.key,
+          title: row.label,
+          count: row.count,
+          hostHeaderId: row.hostId,
+          data: []
+        })
         break
       case 'header':
         if (

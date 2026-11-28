@@ -7,6 +7,7 @@ import { listEnvironments } from '../../../../shared/remote-runtime/host-store/r
 import { prepareRuntimeEnvironmentBrowserPlacement } from '../browser-hosting/runtime-environment-browser-placement'
 import {
   getPreferredPairingOffer,
+  preferredEndpoint,
   type KnownRuntimeEnvironment
 } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { classifyRuntimeEnvironmentHost } from '../../../../shared/remote-runtime/host-catalog/runtime-environment-host-kind'
@@ -14,7 +15,14 @@ import {
   runtimeEnvironmentStatusFromSnapshot,
   type RuntimeEnvironmentStatus
 } from '../../../../shared/remote-runtime/host-status/runtime-host-status'
-import type { MobileDesktopRelayHosts } from '../../../runtime/mobile-desktop-relay/mobile-desktop-relay-hosts'
+import type {
+  MobileDesktopRelayHostListing,
+  MobileDesktopRelayHosts
+} from '../../../runtime/mobile-desktop-relay/mobile-desktop-relay-hosts'
+import {
+  getEnvironmentPowerService,
+  onEnvironmentPowerChanged
+} from '../../../runtime/hosts/server-power/environment-power-controller-registry'
 import {
   prepareManagedRuntimeRequest,
   type ManagedRuntimeCallPreparation
@@ -86,6 +94,32 @@ function desktopWslHostFlags(reach: WslHostPhoneReach | null): {
   return reach === 'unavailable' ? { unavailableOnDesktop: true } : {}
 }
 
+/** The controller can outlive its transport. Read only the binding for the exact listed pairing;
+ * never check the provider, or use its phase as evidence of transport health. */
+function relayHostPower(
+  environment: KnownRuntimeEnvironment
+): MobileDesktopRelayHostListing['power'] {
+  const service = getEnvironmentPowerService()
+  const power = service?.controller(environment.id)?.read()
+  if (power?.consent !== 'granted') {
+    return undefined
+  }
+  const grants = service?.phone(environment.id, {
+    pairingRevision: pairingRevision(environment),
+    createdAt: environment.createdAt,
+    pairingPublicKeyB64: preferredEndpoint(environment).publicKeyB64
+  })
+  if (!grants) {
+    return undefined
+  }
+  return {
+    phase: power.phase,
+    ...(power.failure ? { failed: power.failure.stage } : {}),
+    ...(grants.wake ? { canWake: true } : {}),
+    ...(grants.stop ? { canStop: true } : {})
+  }
+}
+
 /** Relay requests use exact saved environment IDs. */
 export function createRuntimeEnvironmentMobileRelayHosts(): MobileDesktopRelayHosts {
   const userDataPath = getRuntimeEnvironmentRegistryRoot()
@@ -129,6 +163,7 @@ export function createRuntimeEnvironmentMobileRelayHosts(): MobileDesktopRelayHo
           pairingRevision: pairingRevision(environment),
           runtimeId: environment.runtimeId,
           ...(environment.pairedDeviceId ? { pairedDeviceId: environment.pairedDeviceId } : {}),
+          power: relayHostPower(environment),
           ...desktopWslHostFlags(reachById.get(environment.id) ?? null)
         })),
         statusByEnvironmentId
@@ -226,6 +261,7 @@ export function createRuntimeEnvironmentMobileRelayHosts(): MobileDesktopRelayHo
     // Its own watch: serve has no window, so the renderer catalog broadcast never runs there.
     onCatalogChanged: (listener) =>
       watchRuntimeEnvironmentRegistry(userDataPath, listener, 'Phone server list'),
+    onPowerChanged: onEnvironmentPowerChanged,
     watchChanges: async (host, expected, callbacks) =>
       await watchRuntimeEnvironmentChanges({
         userDataPath,

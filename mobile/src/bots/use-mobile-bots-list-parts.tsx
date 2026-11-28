@@ -68,7 +68,7 @@ export function useMobileBotsListParts(controller: HostScreenController) {
           facts={view.botChat}
           dimmed={view.dimmed === true}
           isReadOnly={isReadOnly}
-          onOpen={controller.actions.openWorktreeSession}
+          onOpen={controller.actions.pressWorktreeSession}
         />
       )
     }
