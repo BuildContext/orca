@@ -9,6 +9,7 @@ import {
   type RuntimeHostPower
 } from '../../../../../../shared/remote-runtime/host-status/runtime-host-power'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store/index'
 import type { ServerRowStatus } from '../../host-rows/ServerListRow'
 import { useEnvironmentPowerActions } from './environment-power-actions'
 import { EnvironmentPowerDialog } from './environment-power-dialog'
@@ -26,7 +27,9 @@ export function useRuntimeServerRowPower(
 ) {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const serverHoldEnabled = useAppStore((s) => s.settings?.experimentalServerHold === true)
   const api =
+    serverHoldEnabled &&
     !managed &&
     classifyRuntimeEnvironmentHost(environment).kind === 'network' &&
     !environment.connectionDependency &&

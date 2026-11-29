@@ -150,7 +150,7 @@ export function initializeMainProcessRuntime(
   core.runtime = runtime
   providePairedDesktopComputerName(() => runtime.readMachineName())
   installDesktopWorkspaceVmWaker(runtime, () => userDataPath)
-  deps.registerCleanup(installDesktopEnvironmentPower(runtime))
+  deps.registerCleanup(installDesktopEnvironmentPower(runtime, store))
   runtime.attachAgentStatusStore(agentHookServer)
   agentHookServer.subscribeEnrichedStatus((enriched) =>
     recordObservedAgentStatusPaneIdentity(observedPaneIdentities, enriched, runtime)

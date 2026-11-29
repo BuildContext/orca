@@ -31,9 +31,10 @@ export type ProfileStateOfflineLocation = {
   profileId: string
 }
 
+// Settings the offline CLI reads from profile state: agent hooks, plus the server-hold gate.
 export type AgentHookSettings = Pick<
   GlobalSettings,
-  'agentStatusHooksEnabled' | 'disabledTuiAgents'
+  'agentStatusHooksEnabled' | 'disabledTuiAgents' | 'experimentalServerHold'
 >
 
 export type AgentHookSettingsUpdate = {
@@ -50,13 +51,13 @@ export function resolveAgentHookSettingsPath(location: ProfileStateOfflineLocati
 }
 
 /** JSON-only profiles must not create SQLite while reading settings. */
-export function readAgentHookSettingsFromProfileState(
-  location: ProfileStateOfflineLocation
-): AgentHookSettings {
+function readRawSettingsFromProfileState(location: ProfileStateOfflineLocation): unknown {
   const classification = classifyProfileStateStorage(location.dataFile, location.databaseFile)
   if (classification === 'json-only' || classification === 'neither') {
     assertProfileStateCanInitialize(location)
-    return readAgentHookSettingsFromJson(location.dataFile)
+    return existsSync(location.dataFile)
+      ? parseProfileStateRoot(readFileSync(location.dataFile, 'utf8')).settings
+      : getDefaultPersistedState(homedir()).settings
   }
 
   assertSqliteCapability()
@@ -65,7 +66,13 @@ export function readAgentHookSettingsFromProfileState(
   if (result.kind === 'unreadable') {
     throw result.error
   }
-  return readAgentHookSettingsFromSettingsValue(result.values.get('settings'))
+  return result.values.get('settings')
+}
+
+export function readAgentHookSettingsFromProfileState(
+  location: ProfileStateOfflineLocation
+): AgentHookSettings {
+  return readAgentHookSettingsFromSettingsValue(readRawSettingsFromProfileState(location))
 }
 
 /** Fence the snapshot revision under BEGIN IMMEDIATE so intervening runtime writes conflict. */
@@ -204,17 +211,11 @@ function assertAcceptedLegacyJson(
   }
 }
 
-function readAgentHookSettingsFromJson(dataFile: string): AgentHookSettings {
-  const settings = existsSync(dataFile)
-    ? parseProfileStateRoot(readFileSync(dataFile, 'utf8')).settings
-    : getDefaultPersistedState(homedir()).settings
-  return readAgentHookSettingsFromSettingsValue(settings)
-}
-
 function readAgentHookSettingsFromSettingsValue(value: unknown): AgentHookSettings {
   const settings = isRecord(value) ? value : {}
   return {
     agentStatusHooksEnabled: settings.agentStatusHooksEnabled !== false,
-    disabledTuiAgents: normalizeDisabledTuiAgents(settings.disabledTuiAgents)
+    disabledTuiAgents: normalizeDisabledTuiAgents(settings.disabledTuiAgents),
+    experimentalServerHold: settings.experimentalServerHold === true
   }
 }

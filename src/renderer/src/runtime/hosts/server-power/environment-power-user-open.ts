@@ -52,6 +52,11 @@ export function activateWorkspaceWhenPowered(
   activation: WorkspaceSurfaceActivation
 ): ActivateAndRevealResult {
   const { runtimeEnvironmentId, options } = activation
+  if (useAppStore.getState().settings?.experimentalServerHold !== true) {
+    held = null
+    setWorkspacePowerPrompt(null)
+    return activateWorkspaceSurfaces(activation)
+  }
   const snapshot = heldEnvironmentSnapshot(runtimeEnvironmentId)
   if (!runtimeEnvironmentId || !snapshot) {
     held = null
