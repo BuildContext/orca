@@ -12624,6 +12624,21 @@
           "description": "저장소 소유 온디맨드 환경에 대한 설정 제어 및 워크스페이스 실행 대상을 표시합니다.",
           "cloudVmToggleLabel": "클라우드 VM 전환"
         },
+        "serverHold": {
+          "search": {
+            "title": "서버 홀드",
+            "description": "페어링된 서버를 시작, 중지 및 자동 종료하여 클라우드 비용을 절약하세요.",
+            "keywordServer": "server",
+            "keywordPower": "power",
+            "keywordShutdown": "shutdown",
+            "keywordWake": "wake",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "이 데스크톱이 페어링된 서버(예: Azure VM)를 시작하고 중지하고, 작업 영역을 열 때 서버를 시작하고, 유휴 상태일 때 종료할 수 있게 합니다. 즉시 적용됩니다. 끄면 전원 관리가 즉시 중지되며, 저장된 서버 전원 설정은 디스크에 그대로 유지됩니다.",
+          "toggleLabel": "서버 홀드 전환"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "에이전트",
           "agentArgs": "CLI 인수",

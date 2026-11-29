@@ -12503,6 +12503,21 @@
           "description": "リポジトリが所有するオンデマンド環境のセットアップコントロールとワークスペース実行ターゲットを示します。",
           "cloudVmToggleLabel": "クラウド VM を切り替える"
         },
+        "serverHold": {
+          "search": {
+            "title": "サーバーホールド",
+            "description": "ペアリング済みサーバーを起動、停止、自動シャットダウンしてクラウドコストを節約します。",
+            "keywordServer": "server",
+            "keywordPower": "power",
+            "keywordShutdown": "shutdown",
+            "keywordWake": "wake",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "このデスクトップがペアリング済みサーバー（Azure VM など）を起動・停止し、ワークスペースを開いたときに起動し、アイドル時にシャットダウンできるようにします。すぐに適用されます。オフにすると電源管理は直ちに停止します。保存されたサーバーの電源設定はディスク上にそのまま残ります。",
+          "toggleLabel": "サーバーホールドを切り替え"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agent",
           "agentArgs": "CLI 引数",

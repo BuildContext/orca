@@ -13372,6 +13372,21 @@
           "description": "Zeigt Einrichtungsoptionen und Ausführungsziele für Arbeitsbereiche in im Repository verwalteten, bei Bedarf bereitgestellten Umgebungen an.",
           "cloudVmToggleLabel": "Cloud-VM aktivieren/deaktivieren"
         },
+        "serverHold": {
+          "search": {
+            "title": "Server-Hold",
+            "description": "Gekoppelte Server starten, stoppen und automatisch herunterfahren, um Cloud-Kosten zu sparen.",
+            "keywordServer": "server",
+            "keywordPower": "power",
+            "keywordShutdown": "shutdown",
+            "keywordWake": "wake",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "Ermöglicht diesem Desktop, gekoppelte Server zu starten und zu stoppen (z. B. eine Azure-VM), einen zu starten, wenn Sie seinen Arbeitsbereich öffnen, und ihn bei Inaktivität herunterzufahren. Gilt sofort. Das Ausschalten stoppt die Power-Verwaltung sofort; gespeicherte Power-Einstellungen der Server bleiben unverändert auf der Festplatte.",
+          "toggleLabel": "Server-Hold umschalten"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agent",
           "agentArgs": "CLI-Argumente",
