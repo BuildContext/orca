@@ -210,7 +210,8 @@ export class MobileRelayHostCatalog {
           stoppedOnDesktop,
           unavailableOnDesktop,
           installationId,
-          rowChanges
+          rowChanges,
+          managedOverSsh
         }) => ({
           hostId,
           label,
@@ -220,7 +221,8 @@ export class MobileRelayHostCatalog {
           ...(stoppedOnDesktop ? { stoppedOnDesktop } : {}),
           ...(unavailableOnDesktop ? { unavailableOnDesktop } : {}),
           ...(installationId ? { installationId } : {}),
-          ...(rowChanges ? { rowChanges } : {})
+          ...(rowChanges ? { rowChanges } : {}),
+          ...(managedOverSsh ? { managedOverSsh } : {})
         })
       )
     }

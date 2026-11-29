@@ -3,7 +3,7 @@ import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 import { LazyWorkerThreadHost } from '../../worker-threads/lazy-worker-thread-host'
 import type { WorkerThreadFactory } from '../../worker-threads/worker-thread-transport'
 
-const IDLE_TEARDOWN_MS = 10_000
+const IDLE_TEARDOWN_MS = 60_000
 // A worker that never answers hands checkpoints back rather than letting WALs grow.
 const RESPONSE_DEADLINE_MS = 30_000
 // A file whose checkpoints keep failing goes back to checkpointing itself.
@@ -13,6 +13,9 @@ const MAX_CONSECUTIVE_FAILURES = 3
 const CHECKPOINT_FRAMES = 1000
 // Commits that landed during a checkpoint leave a tail; the WAL restarts only once that drains.
 const CATCH_UP_IDLE_MS = 100
+// Reclaim freed pages in bounded off-main steps so deletions shrink incremental-vacuum row caches.
+const RECLAIM_MIN_FREE_PAGES = 64
+const RECLAIM_PAGES_PER_STEP = 512
 
 type CheckpointResult = { id: number; ok: boolean; catchUp?: boolean; unsupported?: boolean }
 
@@ -46,16 +49,29 @@ parentPort.on('message', ({ id, path, force }) => {
     url.searchParams.set('mode', 'rw');
     db = new DatabaseSync(url);
     db.exec('PRAGMA busy_timeout = 1000');
+    let reclaimed = false;
+    let moreFree = false;
+    try {
+      if (Number(db.prepare('PRAGMA auto_vacuum').get()?.auto_vacuum) === 2) {
+        const freeBefore = Number(db.prepare('PRAGMA freelist_count').get()?.freelist_count ?? 0);
+        if (freeBefore >= ${RECLAIM_MIN_FREE_PAGES}) {
+          db.exec('PRAGMA incremental_vacuum(${RECLAIM_PAGES_PER_STEP})');
+          const freeAfter = Number(db.prepare('PRAGMA freelist_count').get()?.freelist_count ?? 0);
+          reclaimed = freeAfter < freeBefore;
+          moreFree = freeAfter >= ${RECLAIM_MIN_FREE_PAGES} && freeAfter < freeBefore;
+        }
+      }
+    } catch {}
     const frames = db.prepare('PRAGMA wal_checkpoint(NOOP)');
     const before = frames.get();
     const pending = before.log - before.checkpointed;
-    if (pending >= ${CHECKPOINT_FRAMES} || (force && pending > 0)) {
+    if (pending >= ${CHECKPOINT_FRAMES} || (force && pending > 0) || reclaimed) {
       const state = db.prepare('PRAGMA wal_checkpoint(PASSIVE)').get();
       const after = frames.get();
       // A commit already restarted the WAL (fewer frames or less backfill since): nothing is owed.
       const restarted = after.log < state.log || after.checkpointed < state.checkpointed;
       const progressed = state.checkpointed > before.checkpointed;
-      catchUp = !restarted && after.log > after.checkpointed && (!force || progressed);
+      catchUp = moreFree || (!restarted && after.log > after.checkpointed && (!force || progressed));
     } else if (force) {
       catchUp = false;
     }
