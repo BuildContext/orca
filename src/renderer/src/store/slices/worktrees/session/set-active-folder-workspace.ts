@@ -3,12 +3,14 @@ import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-sli
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { findKnownWorktreeById } from '../listing/detected-worktree-meta'
 import { createSetActiveWorktree } from './set-active-worktree'
+import type { RuntimeStatuses } from '../../runtime-status/views/runtime-status-subscriptions'
 
 export function createSetActiveFolderWorkspace(
   set: WorktreeSliceSet,
-  get: WorktreeSliceGet
+  get: WorktreeSliceGet,
+  readStatuses: () => RuntimeStatuses
 ): WorktreeSlice['setActiveFolderWorkspace'] {
-  const activateWorkspace = createSetActiveWorktree(set, get)
+  const activateWorkspace = createSetActiveWorktree(set, get, readStatuses)
   return (folderWorkspaceId, executionHostId) => {
     const workspaceKey = folderWorkspaceKey(folderWorkspaceId)
     if (!findKnownWorktreeById(get(), workspaceKey, executionHostId)) {
