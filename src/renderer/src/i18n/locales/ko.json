@@ -12628,10 +12628,10 @@
           "search": {
             "title": "서버 홀드",
             "description": "페어링된 서버를 시작, 중지 및 자동 종료하여 클라우드 비용을 절약하세요.",
-            "keywordServer": "server",
-            "keywordPower": "power",
-            "keywordShutdown": "shutdown",
-            "keywordWake": "wake",
+            "keywordServer": "서버",
+            "keywordPower": "전원",
+            "keywordShutdown": "종료",
+            "keywordWake": "시작",
             "keywordAzure": "azure"
           }
         },

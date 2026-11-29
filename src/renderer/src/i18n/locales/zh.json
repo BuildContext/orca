@@ -12529,10 +12529,10 @@
           "search": {
             "title": "服务器保持",
             "description": "启动、停止并自动关闭已配对服务器，以节省云成本。",
-            "keywordServer": "server",
-            "keywordPower": "power",
-            "keywordShutdown": "shutdown",
-            "keywordWake": "wake",
+            "keywordServer": "服务器",
+            "keywordPower": "电源",
+            "keywordShutdown": "关机",
+            "keywordWake": "唤醒",
             "keywordAzure": "azure"
           }
         },

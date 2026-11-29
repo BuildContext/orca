@@ -13223,10 +13223,10 @@
           "search": {
             "title": "伺服器保持",
             "description": "啟動、停止並自動關閉已配對伺服器，以節省雲端成本。",
-            "keywordServer": "server",
-            "keywordPower": "power",
-            "keywordShutdown": "shutdown",
-            "keywordWake": "wake",
+            "keywordServer": "伺服器",
+            "keywordPower": "電源",
+            "keywordShutdown": "關機",
+            "keywordWake": "喚醒",
             "keywordAzure": "azure"
           }
         },

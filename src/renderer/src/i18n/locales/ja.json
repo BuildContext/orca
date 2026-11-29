@@ -12507,10 +12507,10 @@
           "search": {
             "title": "サーバーホールド",
             "description": "ペアリング済みサーバーを起動、停止、自動シャットダウンしてクラウドコストを節約します。",
-            "keywordServer": "server",
-            "keywordPower": "power",
-            "keywordShutdown": "shutdown",
-            "keywordWake": "wake",
+            "keywordServer": "サーバー",
+            "keywordPower": "電源",
+            "keywordShutdown": "シャットダウン",
+            "keywordWake": "起動",
             "keywordAzure": "azure"
           }
         },
