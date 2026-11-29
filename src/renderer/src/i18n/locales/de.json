@@ -13394,10 +13394,10 @@
           "search": {
             "title": "Server-Hold",
             "description": "Gekoppelte Server starten, stoppen und automatisch herunterfahren, um Cloud-Kosten zu sparen.",
-            "keywordServer": "server",
-            "keywordPower": "power",
-            "keywordShutdown": "shutdown",
-            "keywordWake": "wake",
+            "keywordServer": "Server",
+            "keywordPower": "Energie",
+            "keywordShutdown": "Herunterfahren",
+            "keywordWake": "Aufwecken",
             "keywordAzure": "azure"
           }
         },
