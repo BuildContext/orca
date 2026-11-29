@@ -22,6 +22,7 @@ import { intlLocaleFor } from '../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { useSharedNow } from '../hooks/use-now'
 import { HostContextPill } from '../worktree/row-presentation/HostContextPill'
+import { ProgressLabel } from '../components/feedback/ProgressLabel'
 import { MobileBotFaceStack } from './MobileBotFaceStack'
 import { MobileConnectorSourceIcon } from './MobileConnectorSourceIcon'
 import {
@@ -220,6 +221,7 @@ export function MobileBotRowView({
   unread,
   preview,
   previewBold,
+  progressPreview = false,
   asking = false,
   previewLeading = null,
   age,
@@ -235,6 +237,7 @@ export function MobileBotRowView({
   title: string
   unread: boolean
   preview: string
+  progressPreview?: boolean
   /** Search's matched words in the preview, drawn bold. */
   previewBold?: readonly BotSearchRange[]
   /** The line says what waits on the owner, in the asking colour. */
@@ -286,7 +289,13 @@ export function MobileBotRowView({
             numberOfLines={1}
             style={[styles.preview, unread && styles.previewUnread, asking && styles.previewAsking]}
           >
-            {previewBold ? <BoldMatches text={preview} ranges={previewBold} /> : preview}
+            {previewBold ? (
+              <BoldMatches text={preview} ranges={previewBold} />
+            ) : progressPreview ? (
+              <ProgressLabel label={preview} />
+            ) : (
+              preview
+            )}
           </Text>
           {age ? <Text style={styles.age}>{age}</Text> : null}
         </View>

@@ -15,11 +15,17 @@ import { relayHostsListRead } from '../worktree/execution-hosts/server-workspace
 import { hostBotsKey, readHostBots, type HostBotsRead } from './host-bots-read'
 import { readWhileBotLinkConnected } from './bot-link-connection-read'
 import type { SendRequestOptions } from '../transport/rpc/unvalidated-rpc-request-port'
+import {
+  isRuntimeHostPowerHeld,
+  type RuntimeHostPowerPhase
+} from '../../../src/shared/remote-runtime/host-status/runtime-host-power'
 
 type BotLinkAnswer = BotLinkHostAnswer['answer'] & { sessionItemLinks?: true }
 
 /** A computer's full read (switch, create, Needs you), as Home lists it. */
-export type BotComputerRead = HostBotsRead | Extract<BotLinkAnswer, { kind: 'unreachable' }>
+export type BotComputerRead =
+  | HostBotsRead
+  | { kind: 'unreachable'; powerPhase?: RuntimeHostPowerPhase }
 
 /** One computer a link may open on: `key` is `hostBotsKey` of its paired computer and itself. */
 export type BotLinkComputerAnswer<A extends BotLinkAnswer = BotLinkAnswer> = {
@@ -123,11 +129,13 @@ export async function readBotComputerAnswers(
     servers.map(async (server): Promise<BotComputerAnswer> => {
       const key = hostBotsKey(pairedHostId, server.hostId)
       const answer: BotComputerRead =
-        server.relay === 'ready'
-          ? await readHostBots(scopeRpcClientToExecutionHost(client, server.hostId), key, options)
-          : server.relay === 'update-needed'
-            ? { kind: 'no-capability' }
-            : { kind: 'unreachable' }
+        server.power && isRuntimeHostPowerHeld(server.power.phase)
+          ? { kind: 'unreachable', powerPhase: server.power.phase }
+          : server.relay === 'ready'
+            ? await readHostBots(scopeRpcClientToExecutionHost(client, server.hostId), key, options)
+            : server.relay === 'update-needed'
+              ? { kind: 'no-capability' }
+              : { kind: 'unreachable' }
       return {
         key,
         pairedHostId,

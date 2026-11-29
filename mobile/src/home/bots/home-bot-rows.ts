@@ -15,6 +15,7 @@ import {
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { HomeAgentEntry, HostWorktreeInfo } from '../../worktree/catalog/home-worktree-info'
 import type { HomeComputerBots } from './home-bots-query'
+import { serverPowerLabel } from '../../worktree/execution-hosts/server-host-power'
 import {
   agentsByHome,
   botRow,
@@ -217,7 +218,10 @@ export function homeBotRows(input: HomeBotRowsInput): HomeBots {
     const first = rows.length
     if (entry.mode !== 'live') {
       const lastActivity = input.kept[pairedHostId]?.lastActivity ?? {}
-      rows.push(...keptRows(place, answer, entry.mode, groups, lastActivity, input.now, input.t))
+      const powerLabel = entry.powerPhase && serverPowerLabel({ phase: entry.powerPhase }, input.t)
+      rows.push(
+        ...keptRows(place, answer, entry.mode, groups, lastActivity, input.now, input.t, powerLabel)
+      )
     } else {
       const homes = homesOf(pairedHostId)
       const workersOf = own ? workersByHome(input.worktreeInfo[pairedHostId]) : null

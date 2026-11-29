@@ -243,7 +243,8 @@ export function keptRows(
   groups: readonly BotGroup[],
   lastActivity: Readonly<Record<string, number>>,
   now: number,
-  t: Translate
+  t: Translate,
+  powerLabel?: string
 ): HomeBotRow[] {
   const offline = mode === 'offline'
   const kept = (key: string, title: string) => {
@@ -257,7 +258,7 @@ export function keptRows(
       hostLabel: place.hostLabel,
       title,
       // Nothing names the computer on the row, so the line says why it's dimmed.
-      preview: offline ? botsOfflineWord(t) : '',
+      preview: powerLabel ?? (offline ? botsOfflineWord(t) : ''),
       age: offline && at > 0 ? formatTimeAgo(at, now, t) : null,
       unread: false,
       needsYou: 0,
