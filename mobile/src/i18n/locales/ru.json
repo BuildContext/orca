@@ -9175,7 +9175,6 @@
     "cloneFailedLine": "Не удалось клонировать {{name}}."
   },
   "environmentPower": {
-    "connecting": "Подключение…",
     "phase": {
       "unknown": "Состояние питания неизвестно",
       "off": "Выключен",

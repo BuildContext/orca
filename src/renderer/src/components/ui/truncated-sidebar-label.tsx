@@ -8,10 +8,11 @@ export function isSidebarLabelTruncated(
   return element.scrollWidth > element.clientWidth
 }
 
-type TruncatedSidebarLabelVariant = 'default' | 'meta'
+type TruncatedSidebarLabelVariant = 'default' | 'meta' | 'destructive'
 
 const VARIANT_CLASS_NAMES: Readonly<Record<TruncatedSidebarLabelVariant, string>> = {
   default: 'block min-w-0 truncate',
+  destructive: 'block min-w-0 truncate text-destructive',
   // Why: a 1em line box crops CJK glyphs; the negative margin keeps the taller box from growing the row.
   meta: 'block min-w-0 truncate -my-0.5 text-[11px] leading-3.75 text-muted-foreground'
 }
