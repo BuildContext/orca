@@ -45,6 +45,8 @@ function startedNewProcess(commit: TerminalSpawnCommit): boolean {
 
 /** Main's per-process facts about one PTY run, keyed by the incarnation they describe. */
 export class TerminalRunFactsRegister {
+  /** Host-wide: input on a PTY that exited between two idle samples must still postpone shutdown. */
+  inputRevision = 0
   private readonly runsByPtyId = new Map<string, TerminalRunRecord>()
   // Why apart from the run record: input must count on a PTY main adopted without a commit.
   private readonly lastInputAtByPtyId = new Map<string, number>()
@@ -126,6 +128,7 @@ export class TerminalRunFactsRegister {
     if (inputKind === 'query-reply' || isUntypedTerminalInput(data)) {
       return
     }
+    this.inputRevision++
     this.lastInputAtByPtyId.set(ptyId, now)
     const run = this.runsByPtyId.get(ptyId)
     if (isDrivingInputKind(inputKind)) {

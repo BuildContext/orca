@@ -43,6 +43,7 @@ export type RuntimeEnvironmentPowerApi = {
     consent: boolean
   }) => Promise<RuntimeHostPower>
   removePowerConfig: (args: { descriptor: EnvironmentPowerConfigDescriptor }) => Promise<void>
+  resetIdleShutdown: (args: PowerTarget) => Promise<void>
   checkPower: (args: PowerTarget) => Promise<{ power: RuntimeHostPower; localDetail?: string }>
   inspectPowerStop: (args: PowerActionTarget) => Promise<EnvironmentPowerStopInspection>
   powerOn: (

@@ -159,6 +159,7 @@ export const runtimeEnvironmentsApi = {
     savePowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:savePowerConfig', args),
     removePowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:removePowerConfig', args),
     checkPower: (args) => ipcRenderer.invoke('runtimeEnvironments:checkPower', args),
+    resetIdleShutdown: (args) => ipcRenderer.invoke('runtimeEnvironments:resetIdleShutdown', args),
     inspectPowerStop: (args) => ipcRenderer.invoke('runtimeEnvironments:inspectPowerStop', args),
     powerOn: (args) => ipcRenderer.invoke('runtimeEnvironments:powerOn', args),
     powerOff: (args) => ipcRenderer.invoke('runtimeEnvironments:powerOff', args),

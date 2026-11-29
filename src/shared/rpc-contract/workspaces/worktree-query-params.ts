@@ -100,6 +100,7 @@ export const WorktreePsParams = lazyZodSchema(() =>
     // Opt-in: the caller holds afterSnapshotId's rows and can rebuild a catalog from rowsFromBase; older hosts ignore it.
     acceptRowDelta: z.literal(true).optional(),
     supportsWorktreeVisibilitySourceDefaults: z.literal(true).optional(),
+    includeAgentCensus: z.literal(true).optional(),
     // Opt-in: wait lookups read screens and probe PTYs, too costly for pollers; older hosts omit agentWait.
     includeAgentWait: z.literal(true).optional()
   })

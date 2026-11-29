@@ -108,6 +108,10 @@ export type RuntimeTerminalListResult = {
   topologyRevisions?: Record<string, number>
   totalCount: number
   truncated: boolean
+  /** Unscoped fresh inventory, including live PTYs without a workspace row. */
+  livePtyCount?: number
+  /** Monotonic within one runtime; returned with terminal attention. */
+  inputRevision?: number
   /** Absent from hosts that predate the field; treat that scope as unverifiable. */
   hostScope?: RuntimeTerminalListHostScope
 }

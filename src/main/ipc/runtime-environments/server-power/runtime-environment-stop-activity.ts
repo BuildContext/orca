@@ -3,14 +3,7 @@ import { hasAutomationSchedule } from '../../../../shared/automation-event-trigg
 import type { EnvironmentPowerStopInspection } from '../../../../shared/remote-runtime/environment-power/environment-power-stop-inspection'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { SERVER_WORKTREE_LIMIT } from '../../../runtime/mobile-desktop-relay/server-worktree-fetch'
-import { callRuntimeEnvironment } from '../requests/runtime-environment-transport-routing'
-import { getRuntimeEnvironmentRegistryRoot } from '../catalog/runtime-environment-registry-root'
-import { reloadEnvironmentPower, requireStopEntry } from './runtime-environment-power-ports'
-import type { DesktopPowerActionTrigger } from '../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
-import type { EnvironmentPowerSource } from '../../../runtime/hosts/server-power/environment-power-controller-registry'
-import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
-import { isRuntimeHostPowerHeld } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
-import { isRuntimeEnvironmentManuallyDisconnected } from '../connectivity/runtime-environment-manual-disconnect'
+import type { ActivityQuery } from './runtime-environment-activity-query'
 
 export type CachedPowerActivityRows = { current: boolean; rows: readonly unknown[] }
 
@@ -28,6 +21,7 @@ const rowSchema = lazyZodSchema(() =>
         displayName: z.string().nullish(),
         agentType: z.string().nullish(),
         interrupted: z.boolean().optional(),
+        subagentObservation: z.string().optional(),
         restoredUnconfirmed: z.boolean().optional(),
         children: z
           .array(
@@ -44,7 +38,12 @@ const rowSchema = lazyZodSchema(() =>
   })
 )
 const worktrees = lazyZodSchema(() =>
-  z.object({ worktrees: z.array(z.unknown()), truncated: z.boolean() })
+  z.object({
+    worktrees: z.array(z.unknown()),
+    truncated: z.boolean(),
+    agentCensusComplete: z.boolean().optional(),
+    totalCount: z.number().int().nonnegative().optional()
+  })
 )
 const automations = lazyZodSchema(() =>
   z.object({
@@ -66,31 +65,15 @@ const botNames = lazyZodSchema(() =>
 const active = ['working', 'monitoring', 'waiting', 'blocked']
 
 export async function readStopActivity(
-  environmentId: string,
-  pairingRevision: number,
+  query: ActivityQuery,
   cached: CachedPowerActivityRows | null,
-  mayRead: boolean
+  requireCensus = false
 ): Promise<Omit<EnvironmentPowerStopInspection, 'starting'>> {
-  const query = async (method: string, params: unknown) => {
-    if (!mayRead) {
-      return null
-    }
-    const reply = await callRuntimeEnvironment(
-      getRuntimeEnvironmentRegistryRoot(),
-      environmentId,
-      method,
-      params,
-      5000,
-      pairingRevision,
-      undefined,
-      { background: true }
-    ).catch(() => null)
-    return reply?.ok ? reply.result : null
-  }
   const [fresh, schedules] = await Promise.all([
-    !cached?.current && mayRead
+    !cached?.current
       ? query('worktree.ps', {
           limit: SERVER_WORKTREE_LIMIT,
+          ...(requireCensus ? { includeAgentCensus: true } : {}),
           supportsWorktreeVisibilitySourceDefaults: true
         }).then((raw) => worktrees.safeParse(raw).data)
       : null,
@@ -98,7 +81,8 @@ export async function readStopActivity(
   ])
   const rows = fresh?.worktrees ?? cached?.rows
   let verified = Boolean(
-    mayRead &&
+    (!requireCensus ||
+      (fresh?.agentCensusComplete === true && fresh.totalCount === rows?.length)) &&
     (fresh ? !fresh.truncated : cached?.current && cached.rows.length < SERVER_WORKTREE_LIMIT) &&
     schedules
   )
@@ -117,6 +101,13 @@ export async function readStopActivity(
     }
     const initial = agents.length
     for (const agent of row.agents) {
+      if (
+        requireCensus &&
+        (agent.subagentObservation === 'unverifiable' ||
+          (!active.includes(agent.state) && agent.state !== 'done'))
+      ) {
+        verified = false
+      }
       if (agent.restoredUnconfirmed) {
         verified = false
         continue
@@ -127,6 +118,16 @@ export async function readStopActivity(
         )
       }
       for (const child of agent.children ?? []) {
+        if (
+          requireCensus &&
+          ((child.membership !== 'settled' && child.membership !== 'live') ||
+            (child.membership === 'live' &&
+              !active.includes(child.state) &&
+              child.state !== 'done' &&
+              child.state !== 'idle'))
+        ) {
+          verified = false
+        }
         if (child.membership === 'live' && active.includes(child.state)) {
           agents.push(`${row.displayName}: ${child.name || child.id}`)
         }
@@ -158,35 +159,4 @@ export async function readStopActivity(
     verified &&= Boolean(list)
   }
   return { agents, bots: [...bots], openTerminals, verified }
-}
-export async function inspectEnvironmentPowerStop(
-  id: string,
-  source: EnvironmentPowerSource | DesktopPowerActionTrigger,
-  rows: (id: string, revision: number) => CachedPowerActivityRows | null
-) {
-  await reloadEnvironmentPower(id)
-  const entry = requireStopEntry(id, source)
-  const before = entry.controller.read().phase
-  const power = await entry.controller.check(source)
-  const activity = await readStopActivity(
-    id,
-    entry.pairingRevision,
-    rows(id, entry.pairingRevision),
-    !isRuntimeHostPowerHeld(power.phase) && !isRuntimeEnvironmentManuallyDisconnected(id)
-  )
-  await reloadEnvironmentPower(id)
-  if (requireStopEntry(id, source) !== entry) {
-    throw new RemoteRuntimeClientError(
-      'invalid_argument',
-      'The server power configuration changed.'
-    )
-  }
-  return {
-    starting:
-      before === 'starting' ||
-      before === 'waiting-for-server' ||
-      power.phase === 'starting' ||
-      power.phase === 'waiting-for-server',
-    ...activity
-  }
 }

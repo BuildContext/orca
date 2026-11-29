@@ -21,10 +21,13 @@ import {
 } from '../connections/runtime-environment-request-connections'
 import { reestablishWokenServer } from '../connections/paired-server-recovery'
 import { probeEnvironmentPowerReadiness } from './runtime-environment-power-readiness-probe'
+import { ServerIdleShutdown } from '../../../runtime/hosts/server-power/server-idle-shutdown'
+import { readEnvironmentIdleInputs } from './runtime-environment-idle-inputs'
 
 export type PowerEntry = {
   state: { record: EnvironmentPowerRecord; detail?: string }
   controller: EnvironmentPowerController
+  idleShutdown?: ServerIdleShutdown
   consent: 'granted' | 'required'
   pairingRevision: number
 }
@@ -140,5 +143,18 @@ export function createEnvironmentPowerEntry(
       }
     }
   })
-  return { state, controller, consent, pairingRevision }
+  const idleShutdown =
+    consent === 'granted' && record.idleShutdownMinutes
+      ? new ServerIdleShutdown(record.idleShutdownMinutes * 60_000, {
+          idleInputs: async (runtimeId, signal) => {
+            const inputs = await readEnvironmentIdleInputs(id, pairingRevision, runtimeId, signal)
+            await verify(signal)
+            return isRuntimeEnvironmentManuallyDisconnected(id) ? null : inputs
+          },
+          confirmOn: (signal) => controller.confirmOnForShutdown(signal),
+          stop: () => controller.stop('auto-shutdown'),
+          publish: (at) => controller.publishIdleDeadline(at)
+        })
+      : undefined
+  return { state, controller, consent, pairingRevision, idleShutdown }
 }

@@ -64,6 +64,9 @@ export function projectWorktreePsRemovals(
     ? result
     : {
         ...result,
+        ...(result.agentCensusComplete !== undefined && worktrees.length !== result.worktrees.length
+          ? { agentCensusComplete: false }
+          : {}),
         worktrees,
         totalCount: result.totalCount - (result.worktrees.length - worktrees.length)
       }

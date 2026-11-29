@@ -12,7 +12,10 @@ import { getRuntimeEnvironmentIdForFolderWorkspace } from '@/lib/workspace/owner
 import { clearWorktreeSleepIntent } from '@/lib/workspace/sleep/worktree-sleep-intent'
 import { configuredServerForHost, heldEnvironmentSnapshot } from './environment-power-hold'
 import { useAppStore } from '@/store/index'
-import { subscribeAppStoreWithStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
+import {
+  readRuntimeStatuses,
+  subscribeAppStoreWithStatuses
+} from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { AppState } from '@/store/types'
 import { setWorkspacePowerPrompt } from './workspace-power-prompt'
 
@@ -53,6 +56,18 @@ export function activateWorkspaceWhenPowered(
   if (!runtimeEnvironmentId || !snapshot) {
     held = null
     setWorkspacePowerPrompt(null)
+    if (
+      runtimeEnvironmentId &&
+      options?.navigationIntent === 'user-open' &&
+      readRuntimeStatuses().get(runtimeEnvironmentId)?.snapshot?.power?.idleShutdownAt !==
+        undefined &&
+      !useAppStore.getState().isNavigatingHistory &&
+      takeWorkspaceSwitchWake(activation.workspaceId, 'idle-shutdown')
+    ) {
+      void window.api?.runtimeEnvironments?.power
+        ?.resetIdleShutdown({ environmentId: runtimeEnvironmentId })
+        .catch(() => {})
+    }
     return activateWorkspaceSurfaces(activation)
   }
   const state = useAppStore.getState()

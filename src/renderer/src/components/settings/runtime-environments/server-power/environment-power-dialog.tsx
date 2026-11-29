@@ -22,6 +22,7 @@ import {
   readPowerPermissions
 } from './environment-power-form'
 import { ServerPowerAgentSetup } from './server-power-agent-setup'
+import { IdleShutdownStatus } from './idle-shutdown-settings'
 import { EnvironmentPowerConsent, type EnvironmentPowerPreview } from './environment-power-consent'
 import {
   environmentPowerFailureLabel,
@@ -49,7 +50,9 @@ export function EnvironmentPowerDialog({
   const [view, setView] = useState<EnvironmentPowerConfigView | null>(null)
   const [draft, setDraft] = useState<EnvironmentPowerConfig | null>(null)
   const [preview, setPreview] = useState<EnvironmentPowerPreview | null>(null)
-  const [operation, setOperation] = useState<'review' | 'save' | 'check' | 'remove' | null>(null)
+  const [operation, setOperation] = useState<
+    'review' | 'save' | 'check' | 'remove' | 'reset' | null
+  >(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<RuntimeHostPower | null>(null)
   const [detail, setDetail] = useState<string | undefined>()
@@ -209,6 +212,13 @@ export function EnvironmentPowerDialog({
                     : t('environmentPower.check', 'Check power')}
                 </Button>
               </div>
+              {view.config.idleShutdownMinutes !== undefined ? (
+                <IdleShutdownStatus
+                  at={shownPower?.idleShutdownAt}
+                  busy={busy}
+                  onReset={() => void run('reset', () => api.resetIdleShutdown({ environmentId }))}
+                />
+              ) : null}
               {view.consent === 'required' ? (
                 <p>
                   {t(

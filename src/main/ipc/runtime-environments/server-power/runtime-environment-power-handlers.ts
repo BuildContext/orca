@@ -10,6 +10,7 @@ import { EnvironmentPowerAgentDrafts } from './runtime-environment-agent-drafts'
 import {
   checkEnvironmentPower,
   getEnvironmentPowerLocalDetail,
+  resetEnvironmentIdleShutdown,
   stopEnvironmentPower,
   wakeEnvironmentPower
 } from './runtime-environment-power-ports'
@@ -74,6 +75,10 @@ export function registerRuntimeEnvironmentPowerHandlers(
   ipc.handle(
     'runtimeEnvironments:removePowerConfig',
     desktopOnly(z.strictObject({ descriptor }), (args) => editor.remove(args.descriptor))
+  )
+  ipc.handle(
+    'runtimeEnvironments:resetIdleShutdown',
+    desktopOnly(target, ({ environmentId }) => resetEnvironmentIdleShutdown(environmentId))
   )
   ipc.handle(
     'runtimeEnvironments:checkPower',

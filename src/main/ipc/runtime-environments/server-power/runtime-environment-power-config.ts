@@ -117,6 +117,9 @@ export function createEnvironmentPowerConfigEditor(getUserDataPath: () => string
               commands: record.commands,
               passEnv: record.passEnv,
               autoWakeOnOpen: record.autoWakeOnOpen,
+              ...(record.idleShutdownMinutes === undefined
+                ? {}
+                : { idleShutdownMinutes: record.idleShutdownMinutes }),
               phone: record.phone
             }
           : null,

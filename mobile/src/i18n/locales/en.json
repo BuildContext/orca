@@ -8870,6 +8870,15 @@
     "cloneFailedLine": "Couldn’t clone {{name}}."
   },
   "environmentPower": {
+    "idleShutdown": {
+      "title": "Shut down when idle",
+      "minutes": "Minutes of inactivity",
+      "warning": "While Orca is open on this computer, it can stop the server without asking. Idle terminal sessions will be interrupted. This does not change your cloud provider’s shutdown schedule.",
+      "reset": "Reset timer",
+      "unscheduled": "No idle shutdown scheduled",
+      "deadline": "Idle shutdown scheduled for {{time}}",
+      "interval": "After {{minutes}} min of inactivity"
+    },
     "preset": "Power provider",
     "custom": "Custom command",
     "azure": {

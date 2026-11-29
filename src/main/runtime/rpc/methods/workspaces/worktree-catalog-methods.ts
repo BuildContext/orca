@@ -36,7 +36,9 @@ export const WORKTREE_CATALOG_METHODS = [
               context,
               params.supportsWorktreeVisibilitySourceDefaults
             ),
-            params.includeAgentWait === true
+            params.includeAgentWait === true,
+            undefined,
+            params.includeAgentCensus === true
           ),
           context,
           pendingAtScan
