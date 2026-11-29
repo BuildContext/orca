@@ -75,7 +75,7 @@ export function createEnvironmentPowerEntry(
   }
   const controller = new EnvironmentPowerController(record, consent, {
     source: {
-      run: async (op, signal) => {
+      run: async (op, { signal, trigger }) => {
         if (op === 'stop') {
           await starts.get(id)
         }
@@ -87,6 +87,7 @@ export function createEnvironmentPowerEntry(
           }
         }
         const result = runEnvironmentPowerCommand(op, record.commands[op], record.passEnv, {
+          trigger,
           includeLocalStderr: true
         })
         if (op === 'start') {

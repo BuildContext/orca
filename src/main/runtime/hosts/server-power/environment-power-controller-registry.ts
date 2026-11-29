@@ -10,14 +10,14 @@ export type EnvironmentPowerService = {
     id: string,
     listedPairing?: { createdAt: number; pairingRevision: number; pairingPublicKeyB64: string }
   ): { wake: boolean; stop: boolean } | undefined
-  check(id: string): Promise<RuntimeHostPower | null>
+  check(id: string, source: EnvironmentPowerSource): Promise<RuntimeHostPower | null>
   wake(
     id: string,
     intent: 'open' | 'start',
     source: EnvironmentPowerSource,
     waitMs?: number
   ): Promise<EnvironmentPowerOpening>
-  stop(id: string, source?: EnvironmentPowerSource, waitMs?: number): Promise<RuntimeHostPower>
+  stop(id: string, source: EnvironmentPowerSource, waitMs?: number): Promise<RuntimeHostPower>
 }
 
 let desktop: EnvironmentPowerService | undefined

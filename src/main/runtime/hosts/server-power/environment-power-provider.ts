@@ -4,6 +4,7 @@ import type {
 } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
 import type {
   ServerPowerFailure,
+  ServerPowerRequest,
   ServerPowerResult,
   ServerPowerSource,
   ServerPowerStatus,
@@ -44,16 +45,20 @@ export class EnvironmentPowerProvider {
     private readonly revokeConfirmedOff: () => void
   ) {}
 
-  private async run(operation: ServerPowerOperation, signal: AbortSignal): Promise<CommandResult> {
-    signal.throwIfAborted()
+  private async run(
+    operation: ServerPowerOperation,
+    request: ServerPowerRequest
+  ): Promise<CommandResult> {
+    request.signal.throwIfAborted()
     try {
-      return await this.source.run(operation, signal)
+      return await this.source.run(operation, request)
     } catch {
       return { ok: false, reason: 'exit' }
     }
   }
 
-  async status(signal: AbortSignal, allowCached = false): Promise<ProviderVerdict> {
+  async status(request: ServerPowerRequest, allowCached = false): Promise<ProviderVerdict> {
+    const { signal } = request
     if (signal.aborted) {
       return { ok: false, reason: 'exit' }
     }
@@ -64,12 +69,12 @@ export class EnvironmentPowerProvider {
       }
       // Never adopt a result from before a Start or Stop, nor overlap the two provider queries.
       await pending.promise
-      return this.status(signal, allowCached)
+      return this.status(request, allowCached)
     }
     if (allowCached && this.cached && Date.now() - this.cached.at <= 10_000) {
       return { ok: true, status: this.cached.status }
     }
-    const promise = this.observe(signal)
+    const promise = this.observe(request)
     this.observation = { signal, promise }
     try {
       return await promise
@@ -78,14 +83,14 @@ export class EnvironmentPowerProvider {
     }
   }
 
-  async statusAfterAction(signal: AbortSignal): Promise<ProviderVerdict> {
+  async statusAfterAction(request: ServerPowerRequest): Promise<ProviderVerdict> {
     // A check launched while the command was still running cannot reconcile its outcome.
     await this.observation?.promise
-    return this.status(signal)
+    return this.status(request)
   }
 
-  private async observe(signal: AbortSignal): Promise<ProviderVerdict> {
-    const result = await this.run('status', signal)
+  private async observe(request: ServerPowerRequest): Promise<ProviderVerdict> {
+    const result = await this.run('status', request)
     if (!result.ok) {
       return { ok: false, reason: result.reason }
     }
@@ -93,7 +98,7 @@ export class EnvironmentPowerProvider {
       return { ok: false, reason: 'output' }
     }
     const status = phaseForStatus[result.status]
-    if (!signal.aborted) {
+    if (!request.signal.aborted) {
       this.cached = { status, at: Date.now() }
       if (status !== 'off' && status !== 'unknown') {
         this.revokeConfirmedOff()
@@ -102,12 +107,12 @@ export class EnvironmentPowerProvider {
     return { ok: true, status }
   }
 
-  async start(signal: AbortSignal): Promise<CommandResult> {
+  async start(request: ServerPowerRequest): Promise<CommandResult> {
     if (this.starting) {
       return this.starting
     }
     this.cached = undefined
-    const process = this.run('start', signal)
+    const process = this.run('start', request)
     this.starting = process
     try {
       return await process
@@ -116,10 +121,10 @@ export class EnvironmentPowerProvider {
     }
   }
 
-  async stop(signal: AbortSignal): Promise<CommandResult> {
+  async stop(request: ServerPowerRequest): Promise<CommandResult> {
     // Aborting a waiter does not undo the provider's start. Stop must be submitted last.
     await this.starting
     this.cached = undefined
-    return this.run('stop', signal)
+    return this.run('stop', request)
   }
 }

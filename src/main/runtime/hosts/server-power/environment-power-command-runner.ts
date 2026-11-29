@@ -9,7 +9,11 @@ import {
   mergePathSegments
 } from '../../../startup/shell-environment/hydrate-shell-path'
 import { parseEnvironmentPowerStatusOutput } from './environment-power-status-output'
-import type { ServerPowerOperation, ServerPowerResult } from './server-power-source'
+import type {
+  ServerPowerOperation,
+  ServerPowerResult,
+  ServerPowerTrigger
+} from './server-power-source'
 
 const MAX_OUTPUT_BYTES = 64 * 1024
 const MAX_STDERR_TAIL_BYTES = 2 * 1024
@@ -71,13 +75,13 @@ export function runEnvironmentPowerCommand<Op extends ServerPowerOperation>(
   operation: Op,
   command: PowerCommand,
   passEnv: readonly string[],
-  options?: { includeLocalStderr?: boolean }
+  options: { trigger: ServerPowerTrigger; includeLocalStderr?: boolean }
 ): Promise<EnvironmentPowerCommandResult<Op>>
 export async function runEnvironmentPowerCommand(
   operation: ServerPowerOperation,
   command: PowerCommand,
   passEnv: readonly string[],
-  options: { includeLocalStderr?: boolean } = {}
+  options: { trigger: ServerPowerTrigger; includeLocalStderr?: boolean }
 ): Promise<EnvironmentPowerCommandResult<ServerPowerOperation>> {
   try {
     const program = await resolveEnvironmentPowerProgram(command.program)
@@ -98,6 +102,8 @@ export async function runEnvironmentPowerCommand(
       'tail'
     )
     console.info('[environment-power] command completed', {
+      verb: operation,
+      trigger: options.trigger,
       program: path.basename(program),
       code: result.code,
       durationMs: Math.round(performance.now() - startedAt)

@@ -38,7 +38,7 @@ export function useRuntimeServerRowPower(
       ? globalThis.window?.api?.runtimeEnvironments?.power
       : undefined
   const power = api ? snapshot : undefined
-  const actions = useEnvironmentPowerActions(environment.id, environment.name)
+  const actions = useEnvironmentPowerActions(environment.id, environment.name, 'settings')
   const held = power?.consent === 'granted' && isRuntimeHostPowerHeld(power.phase)
   const failure = power && environmentPowerFailureLabel(power, t)
   const busy = actions.busy || actionBusy

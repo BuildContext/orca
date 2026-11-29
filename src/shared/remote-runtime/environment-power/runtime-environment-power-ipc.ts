@@ -3,6 +3,8 @@ import type { RuntimeHostPower } from '../host-status/runtime-host-power'
 import type { EnvironmentPowerOpening } from './environment-power-contract'
 
 type PowerTarget = { environmentId: string }
+export type DesktopPowerActionTrigger = 'settings' | 'sidebar'
+type PowerActionTarget = PowerTarget & { trigger: DesktopPowerActionTrigger }
 
 /** Echo this descriptor from the preview; do not look up a fresh pairing after consent. */
 export type EnvironmentPowerConfigDescriptor = PowerTarget & {
@@ -33,7 +35,9 @@ export type RuntimeEnvironmentPowerApi = {
   }) => Promise<RuntimeHostPower>
   removePowerConfig: (args: { descriptor: EnvironmentPowerConfigDescriptor }) => Promise<void>
   checkPower: (args: PowerTarget) => Promise<{ power: RuntimeHostPower; localDetail?: string }>
-  powerOn: (args: PowerTarget) => Promise<EnvironmentPowerOpening>
-  powerOff: (args: PowerTarget & { acknowledgeAllWorkspaces: true }) => Promise<RuntimeHostPower>
+  powerOn: (args: PowerActionTarget) => Promise<EnvironmentPowerOpening>
+  powerOff: (
+    args: PowerActionTarget & { acknowledgeAllWorkspaces: true }
+  ) => Promise<RuntimeHostPower>
   openPowered: (args: PowerTarget) => Promise<EnvironmentPowerOpening>
 }

@@ -2,16 +2,18 @@ import { ENVIRONMENT_POWER_STOP_CONFIRM_MS } from '../../../../shared/remote-run
 import type { RuntimeHostPowerFailure } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
 import { pollEnvironmentPower } from './environment-power-polling'
 import type { EnvironmentPowerProvider, ProviderVerdict } from './environment-power-provider'
+import type { ServerPowerRequest } from './server-power-source'
 
 export type PowerFailure = Omit<RuntimeHostPowerFailure, 'at'>
 
 export async function confirmEnvironmentPowerStop(
   provider: EnvironmentPowerProvider,
-  signal: AbortSignal,
+  request: ServerPowerRequest,
   issueCommand: boolean,
   contacted: () => boolean
 ): Promise<{ phase: 'on' | 'off' | 'unknown'; failure?: PowerFailure }> {
-  const stopped = issueCommand ? await provider.stop(signal) : undefined
+  const { signal, trigger } = request
+  const stopped = issueCommand ? await provider.stop(request) : undefined
   signal.throwIfAborted()
   let last: ProviderVerdict = { ok: true, status: 'unknown' }
   let off = false
@@ -20,7 +22,7 @@ export async function confirmEnvironmentPowerStop(
     ENVIRONMENT_POWER_STOP_CONFIRM_MS,
     () => 5_000,
     async (bounded) => {
-      const verdict = await provider.status(bounded)
+      const verdict = await provider.status({ signal: bounded, trigger })
       if (bounded.aborted) {
         return false
       }
