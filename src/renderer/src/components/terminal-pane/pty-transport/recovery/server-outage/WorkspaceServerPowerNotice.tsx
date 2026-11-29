@@ -33,7 +33,9 @@ export function WorkspaceServerPowerNotice({
   const entry = useRuntimeHostStatusSelector(environmentId, (entry) =>
     entry?.snapshot?.power ? entry : undefined
   )
-  const power = isRuntimeHostContactRevoked(entry) ? undefined : entry?.snapshot?.power
+  const serverHoldEnabled = useAppStore((state) => state.settings?.experimentalServerHold === true)
+  const power =
+    !serverHoldEnabled || isRuntimeHostContactRevoked(entry) ? undefined : entry?.snapshot?.power
   const host = useAppStore((state) =>
     environmentId ? selectRuntimeServerName(state, environmentId) : ''
   )

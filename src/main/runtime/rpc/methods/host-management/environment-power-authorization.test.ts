@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CLI_AGENT_CALLER_CLIENT_CAPABILITY } from '../../../../../shared/remote-runtime/cli-agent-caller-capability'
 import type { RuntimeHostPower } from '../../../../../shared/remote-runtime/host-status/runtime-host-power'
-import { registerEnvironmentPowerService } from '../../../hosts/server-power/environment-power-controller-registry'
+import {
+  getEnvironmentPowerController,
+  registerEnvironmentPowerService,
+  setServerHoldEnabledCheck
+} from '../../../hosts/server-power/environment-power-controller-registry'
+import type { EnvironmentPowerController } from '../../../hosts/server-power/environment-power-controller'
 import { OrcaRuntimeService } from '../../../orca-runtime'
 import { RpcDispatcher } from '../../dispatcher'
 import {
@@ -85,6 +90,7 @@ let effects: string[]
 beforeEach(() => {
   grants = undefined
   effects = []
+  setServerHoldEnabledCheck(() => true)
   registerEnvironmentPowerService({
     controller: () => undefined,
     phone: (id) => (id === environment ? grants : undefined),
@@ -109,7 +115,10 @@ beforeEach(() => {
     }
   })
 })
-afterEach(() => registerEnvironmentPowerService(undefined))
+afterEach(() => {
+  registerEnvironmentPowerService(undefined)
+  setServerHoldEnabledCheck(undefined)
+})
 
 describe('environment power authority', () => {
   it.each(denied)('denies %s even with both phone grants', async (_label, transport) => {
@@ -139,6 +148,37 @@ describe('environment power authority', () => {
     await expect(call.read()).rejects.toMatchObject(forbidden)
     await expect(call.check()).rejects.toMatchObject(forbidden)
     expect(effects).toEqual(['phone:wake', 'phone:stop'])
+  })
+
+  it('refuses every caller and exposes no controller while server hold is off', async () => {
+    registerEnvironmentPowerService({
+      controller: (id) =>
+        id === environment
+          ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only read() is exercised; the gate must hide even this stub.
+            ({ read: () => power } as unknown as EnvironmentPowerController)
+          : undefined,
+      phone: () => grants,
+      check: async () => power,
+      inspectStop: async () => ({
+        starting: false,
+        verified: true,
+        agents: [],
+        bots: [],
+        openTerminals: 0
+      }),
+      wake: async () => 'up',
+      stop: async () => power
+    })
+    expect(getEnvironmentPowerController(environment)).toBeDefined()
+    setServerHoldEnabledCheck(() => false)
+    grants = { wake: true, stop: true }
+    for (const transport of [cli, desktop, phone]) {
+      for (const action of Object.values(actions(transport))) {
+        await expect(action()).rejects.toMatchObject({ code: 'incompatible_runtime' })
+      }
+    }
+    expect(getEnvironmentPowerController(environment)).toBeUndefined()
+    expect(effects).toEqual([])
   })
 
   it('allows both local transports and only runs status on explicit check', async () => {

@@ -1,4 +1,5 @@
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store/index'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useEnvironmentPowerActions } from '@/components/settings/runtime-environments/server-power/environment-power-actions'
 import {
@@ -12,7 +13,10 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 
 export function useHostServerPowerMenu(id: string | null, label: string) {
   const t = useTranslate()
-  const power = useRuntimeHostStatusSelector(id, (entry) => entry?.snapshot?.power)
+  const serverHoldEnabled = useAppStore((s) => s.settings?.experimentalServerHold === true)
+  const power = useRuntimeHostStatusSelector(id, (entry) =>
+    serverHoldEnabled ? entry?.snapshot?.power : undefined
+  )
   const actions = useEnvironmentPowerActions(id ?? '', label, 'sidebar', power?.phase)
   return {
     held: power?.consent === 'granted' && isRuntimeHostPowerHeld(power.phase),

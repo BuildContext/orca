@@ -16,9 +16,10 @@ import {
 } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { RECIPE_VM_PHONE_OPEN_HOLD_MS } from '../../../../shared/remote-runtime/recipe-vm-wake'
 import { RemoteRuntimeClientError } from '../../../../shared/remote-runtime/remote-runtime-client-error'
-import type {
-  EnvironmentPowerService,
-  EnvironmentPowerSource
+import {
+  isEnvironmentPowerEnabled,
+  type EnvironmentPowerService,
+  type EnvironmentPowerSource
 } from '../../../runtime/hosts/server-power/environment-power-controller-registry'
 import { getRuntimeEnvironmentRegistryRoot } from '../catalog/runtime-environment-registry-root'
 import {
@@ -69,6 +70,11 @@ export function invalidateEnvironmentPower(id: string): void {
 }
 
 export function reloadEnvironmentPower(id: string): Promise<void> {
+  // Off means no controllers, polling or idle timers; saved records stay untouched on disk.
+  if (!isEnvironmentPowerEnabled()) {
+    retireEntry(id)
+    return Promise.resolve()
+  }
   const pending = loads.get(id)
   if (pending) {
     return pending

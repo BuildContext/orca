@@ -20,6 +20,27 @@ const WAKE_TIMEOUT_MS = 300_000
 type Opening = { opening: EnvironmentPowerOpening }
 type Snapshot = { power: RuntimeHostPower | null }
 
+/** Unreadable profile state falls through: the owning desktop's RPC gate still refuses when off. */
+async function serverHoldEnabled(root: string): Promise<boolean> {
+  try {
+    const { join } = await import('node:path')
+    const { DEFAULT_LOCAL_ORCA_PROFILE_ID } =
+      await import('../../../shared/orca-profiles/orca-profiles.js')
+    const { getActiveProfileStateLocation } =
+      await import('../../profiles/profile-state-location.js')
+    const { readAgentHookSettingsFromProfileState } =
+      await import('../../../main/persistence/profile-state/offline-access/profile-state-offline-settings.js')
+    const location = getActiveProfileStateLocation() ?? {
+      dataFile: join(root, 'orca-data.json'),
+      databaseFile: join(root, 'profile-state.db'),
+      profileId: DEFAULT_LOCAL_ORCA_PROFILE_ID
+    }
+    return readAgentHookSettingsFromProfileState(location).experimentalServerHold === true
+  } catch {
+    return true
+  }
+}
+
 async function desktopPower(
   userDataPath: string,
   environment: string,
@@ -82,12 +103,18 @@ export async function callDesktopEnvironmentPower(
   action: 'status' | 'start' | 'stop',
   options: { check?: boolean; acknowledgeAllWorkspaces?: true }
 ): Promise<Opening | Snapshot | EnvironmentPowerStopReceipt> {
+  if (!(await serverHoldEnabled(root))) {
+    throw new RuntimeClientError(
+      'incompatible_runtime',
+      'Server hold is off. Turn on Server hold in Settings → Advanced → Experimental on the owning desktop.'
+    )
+  }
   const environment = await resolveEnvironment(root, selector)
   return desktopPower(root, environment.id, action, options)
 }
 
 export async function prepareWorkspacePowerOpen(client: RuntimeClient): Promise<void> {
-  if (!client.environmentSelector) {
+  if (!client.environmentSelector || !(await serverHoldEnabled(client.userDataPath))) {
     return
   }
   const connection = await client.resolveRemote()
@@ -108,6 +135,9 @@ export async function prepareEnvironmentPowerCall(
   publicKey: string,
   intent: 'open' | 'status' = 'status'
 ): Promise<void> {
+  if (!(await serverHoldEnabled(root))) {
+    return
+  }
   const binding = await readEnvironmentPower(root, environment.id).catch(() => null)
   if (
     binding?.consent !== 'granted' ||

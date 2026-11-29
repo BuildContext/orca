@@ -27,7 +27,17 @@ export type EnvironmentPowerService = {
 }
 
 let desktop: EnvironmentPowerService | undefined
+let serverHoldEnabledCheck: (() => boolean) | undefined
 const powerListeners = new Set<() => void>()
+
+/** The owning process installs its live Experimental setting read here; absent means off. */
+export function setServerHoldEnabledCheck(check: (() => boolean) | undefined): void {
+  serverHoldEnabledCheck = check
+}
+
+export function isEnvironmentPowerEnabled(): boolean {
+  return serverHoldEnabledCheck?.() === true
+}
 
 /** A binding can change without a transport snapshot, for instance when no status owner exists. */
 export function notifyEnvironmentPowerChanged(): void {
@@ -55,5 +65,5 @@ export function getEnvironmentPowerService(): EnvironmentPowerService | undefine
 }
 
 export function getEnvironmentPowerController(id: string): EnvironmentPowerController | undefined {
-  return desktop?.controller(id)
+  return isEnvironmentPowerEnabled() ? desktop?.controller(id) : undefined
 }

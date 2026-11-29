@@ -13439,6 +13439,21 @@
           "description": "Shows setup controls and workspace run targets for repo-owned, on-demand environments.",
           "cloudVmToggleLabel": "Toggle Cloud VM"
         },
+        "serverHold": {
+          "search": {
+            "title": "Server hold",
+            "description": "Start, stop and automatically shut down paired servers to save cloud cost.",
+            "keywordServer": "server",
+            "keywordPower": "power",
+            "keywordShutdown": "shutdown",
+            "keywordWake": "wake",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "Lets this desktop start and stop paired servers (for example an Azure VM), wake one when you open its workspace, and shut it down when idle. Applies right away. Turning it off stops power management immediately; saved server power settings stay on disk untouched.",
+          "toggleLabel": "Toggle server hold"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agent",
           "agentArgs": "CLI arguments",

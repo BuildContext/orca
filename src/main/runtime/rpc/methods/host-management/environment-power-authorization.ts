@@ -2,6 +2,7 @@ import { CLI_AGENT_CALLER_CLIENT_CAPABILITY } from '../../../../../shared/remote
 import { RemoteRuntimeClientError } from '../../../../../shared/remote-runtime/remote-runtime-client-error'
 import {
   getEnvironmentPowerService,
+  isEnvironmentPowerEnabled,
   type EnvironmentPowerService,
   type EnvironmentPowerSource
 } from '../../../hosts/server-power/environment-power-controller-registry'
@@ -36,6 +37,12 @@ export function authorizeEnvironmentPower(
   environment: string,
   action: PowerAction
 ): { service: EnvironmentPowerService; source: EnvironmentPowerSource } {
+  if (!isEnvironmentPowerEnabled()) {
+    throw new RemoteRuntimeClientError(
+      'incompatible_runtime',
+      'Server hold is off. Turn on Server hold in Settings → Advanced → Experimental on the owning desktop.'
+    )
+  }
   const service = getEnvironmentPowerService()
   const { caller, callerScope, clientKind, pairedDeviceId, pairedDeviceParentId } = context
   let source: EnvironmentPowerSource | undefined

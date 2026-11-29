@@ -14,9 +14,15 @@ import { setSshHostAsleepCheck } from '../../ssh/connection/ssh-host-sleep-hold'
 import { ArtifactCloudService } from '../../artifacts/artifact-cloud-service'
 import { SkillCloudService } from '../../skills/cloud/skill-cloud-package-service'
 import { isArtifactSharingEnabled } from '../../../shared/artifacts/artifact-sharing-gate'
-import { registerEnvironmentPowerService } from '../hosts/server-power/environment-power-controller-registry'
+import {
+  registerEnvironmentPowerService,
+  setServerHoldEnabledCheck,
+  type EnvironmentPowerService
+} from '../hosts/server-power/environment-power-controller-registry'
+import { isServerHoldEnabled } from '../../../shared/settings/server-hold-gate'
 import {
   desktopEnvironmentPowerService,
+  loadEnvironmentPowerHolds,
   monitorDesktopIdleShutdowns,
   disposeEnvironmentPower
 } from '../../ipc/runtime-environments/server-power/runtime-environment-power-ports'
@@ -25,8 +31,12 @@ import { inspectEnvironmentPowerStop } from '../../ipc/runtime-environments/serv
 import { setPairedServerContactListener } from '../../ipc/runtime-environments/status/runtime-environment-contact-loss'
 import { isPairedServerContactLost } from '../../ipc/runtime-environments/connections/paired-server-recovery'
 
-export function installDesktopEnvironmentPower(runtime: OrcaRuntimeService): () => void {
-  registerEnvironmentPowerService({
+export function installDesktopEnvironmentPower(
+  runtime: OrcaRuntimeService,
+  store: Store
+): () => void {
+  setServerHoldEnabledCheck(() => isServerHoldEnabled(store.getSettings()))
+  const service: EnvironmentPowerService = {
     ...desktopEnvironmentPowerService,
     inspectStop: (id, source) =>
       inspectEnvironmentPowerStop(
@@ -35,19 +45,45 @@ export function installDesktopEnvironmentPower(runtime: OrcaRuntimeService): () 
         (environmentId, revision) =>
           runtime.pairedServerRows?.activityRows(environmentId, revision) ?? null
       )
-  })
-  const stopIdleShutdowns = monitorDesktopIdleShutdowns()
+  }
+  let stopIdleShutdowns: (() => void) | undefined
+  let applied: boolean | undefined
+  const apply = (): void => {
+    const enabled = isServerHoldEnabled(store.getSettings())
+    if (enabled === applied) {
+      return
+    }
+    applied = enabled
+    if (enabled) {
+      registerEnvironmentPowerService(service)
+      stopIdleShutdowns = monitorDesktopIdleShutdowns()
+      void loadEnvironmentPowerHolds().catch(() => {})
+    } else {
+      stopIdleShutdowns?.()
+      stopIdleShutdowns = undefined
+      registerEnvironmentPowerService(undefined)
+      disposeEnvironmentPower()
+    }
+  }
+  apply()
   setPairedServerContactListener((id, reached) => {
     const controller = desktopEnvironmentPowerService.controller(id)
     if (controller && (reached || isPairedServerContactLost(id))) {
       controller.contact(reached)
     }
   })
+  const unsubscribe = store.onSettingsChanged((updates) => {
+    if ('experimentalServerHold' in updates) {
+      apply()
+    }
+  })
   return () => {
-    stopIdleShutdowns()
+    unsubscribe()
+    stopIdleShutdowns?.()
     setPairedServerContactListener(undefined)
     registerEnvironmentPowerService(undefined)
     disposeEnvironmentPower()
+    setServerHoldEnabledCheck(undefined)
   }
 }
 
