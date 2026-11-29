@@ -2,13 +2,7 @@ import path from 'node:path'
 
 // Copy both surfaces render; each resolves it in its own catalog through an injected translator.
 const USAGE_STATUS_COPY_ROOT = path.join('src', 'shared', 'agent-usage', 'status-copy')
-const SERVER_POWER_ACTIVITY_COPY = path.join(
-  'src',
-  'shared',
-  'remote-runtime',
-  'environment-power',
-  'environment-power-activity-copy.ts'
-)
+const SERVER_POWER_COPY_ROOT = path.join('src', 'shared', 'remote-runtime', 'environment-power')
 
 // Desktop and mobile ship separate catalogs under one contract: same call shape, key rules and gates.
 export const LOCALIZATION_SURFACES = {
@@ -43,7 +37,7 @@ export const LOCALIZATION_SURFACES = {
         'accounts',
         'agent-session-usage-account-label.ts'
       ),
-      SERVER_POWER_ACTIVITY_COPY,
+      SERVER_POWER_COPY_ROOT,
       USAGE_STATUS_COPY_ROOT
     ],
     runtimeRequiredPath: path.join('src', 'renderer', 'src', 'i18n', 'en-runtime-required.json'),
@@ -87,7 +81,7 @@ export const LOCALIZATION_SURFACES = {
         'accounts',
         'agent-session-usage-account-label.ts'
       ),
-      SERVER_POWER_ACTIVITY_COPY,
+      SERVER_POWER_COPY_ROOT,
       USAGE_STATUS_COPY_ROOT
     ],
     runtimeRequiredPath: path.join('mobile', 'src', 'i18n', 'en-runtime-required.json'),
