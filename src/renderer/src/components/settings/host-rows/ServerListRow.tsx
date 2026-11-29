@@ -23,13 +23,6 @@ const STATUS_DOT_CLASS: Record<ServerRowStatusTone, string> = {
   muted: 'bg-muted-foreground'
 }
 
-const STATUS_LABEL_CLASS: Record<ServerRowStatusTone, string> = {
-  success: 'text-muted-foreground',
-  warning: 'text-muted-foreground',
-  destructive: 'text-destructive',
-  muted: 'text-muted-foreground'
-}
-
 export function ServerRowChip({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <span className="max-w-full shrink-0 truncate rounded border border-border bg-accent px-1.5 py-px text-3xs leading-4 text-muted-foreground">
@@ -48,7 +41,7 @@ export function ServerRowStatusLabel({ status }: { status: ServerRowStatus }): R
       )}
       <TruncatedSidebarLabel
         text={status.label}
-        className={STATUS_LABEL_CLASS[status.tone]}
+        variant={status.tone === 'destructive' ? 'destructive' : 'default'}
         tooltipSide="top"
         tooltipSideOffset={4}
       />

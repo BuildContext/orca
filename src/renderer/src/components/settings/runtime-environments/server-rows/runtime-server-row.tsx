@@ -10,7 +10,6 @@ import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-ru
 import type { UpdateCheckOptions } from '../../../../../../shared/updater/update-status-types'
 import { getRuntimeServerProblemLine, getRuntimeServerRoute } from './runtime-server-row-meta'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
@@ -210,7 +209,7 @@ export function RuntimeServerRow({
     <>
       <TruncatedSidebarLabel
         text={problemLine.text}
-        className={cn(problemLine.destructive && 'text-destructive')}
+        variant={problemLine.destructive ? 'destructive' : 'default'}
         tooltipSide="top"
         tooltipSideOffset={4}
       />

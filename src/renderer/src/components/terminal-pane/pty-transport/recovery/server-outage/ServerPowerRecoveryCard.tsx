@@ -33,7 +33,7 @@ export function ServerPowerRecoveryCard({
       : stage === 'connected'
         ? t('auto.components.settings.RuntimeEnvironmentsPane.serverConnected', 'Connected')
         : stage === 'connecting'
-          ? t('environmentPower.connecting', 'Connecting…')
+          ? t('auto.components.settings.serverList.connecting', 'Connecting…')
           : environmentPowerLabel(power, t)
   const pending =
     stage === 'stopping' ||

@@ -8740,7 +8740,6 @@
     "unreadable": "Saved sign-in or key can’t be opened. Sign in again."
   },
   "environmentPower": {
-    "connecting": "Connecting…",
     "confirmStop": {
       "title": "Shut down {{name}}?",
       "message": "Shutting down interrupts sessions in every workspace, including other users’ sessions. Current activity is unknown."
