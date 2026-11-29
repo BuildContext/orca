@@ -168,12 +168,14 @@ export const hostServerWorkspacesQuery = defineHostQuery<{ deltas: boolean }, Se
       hosts: z.array(
         z.custom<MobileRelayHost>((host) => storedRelayHostSchema.safeParse(host).success)
       ),
-      worktrees: z.array(storedWorktreeRow)
+      worktrees: z.array(storedWorktreeRow),
+      hiddenHostIds: z.array(z.string()).optional()
     }),
     // Power phases and phone permissions describe this connection, never a cold launch.
     strip: (data) => ({
       hosts: data.hosts.map(({ power: _power, ...host }) => host),
-      worktrees: data.worktrees.map(withoutAgentState)
+      worktrees: data.worktrees.map(withoutAgentState),
+      ...(data.hiddenHostIds?.length ? { hiddenHostIds: data.hiddenHostIds } : {})
     })
   }
 })
