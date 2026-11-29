@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { ipcMain, type IpcMainInvokeEvent, type WebFrameMain } from 'electron'
 import { z } from 'zod'
 import { EnvironmentPowerConfigSchema } from '../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
@@ -5,6 +6,7 @@ import { getEnvironmentPowerService } from '../../../runtime/hosts/server-power/
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { isTrustedUIRenderer } from '../../ui'
 import { createEnvironmentPowerConfigEditor } from './runtime-environment-power-config'
+import { EnvironmentPowerAgentDrafts } from './runtime-environment-agent-drafts'
 import {
   checkEnvironmentPower,
   getEnvironmentPowerLocalDetail,
@@ -39,6 +41,23 @@ export function registerRuntimeEnvironmentPowerHandlers(
     expectedRevision: z.number().int().nonnegative().nullable()
   })
   const editor = createEnvironmentPowerConfigEditor(getUserDataPath)
+  const drafts = new EnvironmentPowerAgentDrafts()
+  ipc.handle(
+    'runtimeEnvironments:beginPowerAgentDraft',
+    desktopOnly(z.strictObject({ descriptor }), async ({ descriptor: expected }, frame) => {
+      const current = await editor.get(frame, expected.environmentId)
+      if (!isDeepStrictEqual(current.descriptor, expected)) {
+        throw new Error('The paired server changed.')
+      }
+      return drafts.create(frame, current.descriptor)
+    })
+  )
+  ipc.handle(
+    'runtimeEnvironments:readPowerAgentDraft',
+    desktopOnly(z.strictObject({ descriptor }), ({ descriptor: expected }, frame) =>
+      drafts.read(frame, expected)
+    )
+  )
   ipc.handle(
     'runtimeEnvironments:getPowerConfig',
     desktopOnly(target.extend({ config: EnvironmentPowerConfigSchema.optional() }), (args, frame) =>

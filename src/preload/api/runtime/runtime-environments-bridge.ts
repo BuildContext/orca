@@ -153,6 +153,8 @@ export const runtimeEnvironmentsApi = {
   managedOrcad: managedOrcadApi,
   power: {
     getPowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:getPowerConfig', args),
+    beginAgentDraft: (args) => ipcRenderer.invoke('runtimeEnvironments:beginPowerAgentDraft', args),
+    readAgentDraft: (args) => ipcRenderer.invoke('runtimeEnvironments:readPowerAgentDraft', args),
     savePowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:savePowerConfig', args),
     removePowerConfig: (args) => ipcRenderer.invoke('runtimeEnvironments:removePowerConfig', args),
     checkPower: (args) => ipcRenderer.invoke('runtimeEnvironments:checkPower', args),

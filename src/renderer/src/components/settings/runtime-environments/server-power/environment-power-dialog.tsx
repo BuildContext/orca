@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { EnvironmentPowerConfig } from '../../../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
 import type {
   EnvironmentPowerConfigView,
@@ -16,7 +16,12 @@ import {
   DialogHeader,
   DialogTitle
 } from '../../../ui/dialog'
-import { EnvironmentPowerFields, readPowerForm } from './environment-power-form'
+import {
+  EnvironmentPowerFields,
+  readPowerForm,
+  readPowerPermissions
+} from './environment-power-form'
+import { ServerPowerAgentSetup } from './server-power-agent-setup'
 import { EnvironmentPowerConsent, type EnvironmentPowerPreview } from './environment-power-consent'
 import {
   environmentPowerFailureLabel,
@@ -49,6 +54,23 @@ export function EnvironmentPowerDialog({
   const [result, setResult] = useState<RuntimeHostPower | null>(null)
   const [detail, setDetail] = useState<string | undefined>()
   const busy = operation !== null
+  const formRef = useRef<HTMLFormElement>(null)
+  const edited = useRef(false)
+  const [formVersion, setFormVersion] = useState(0)
+  const applyCommands = useCallback(
+    (commands: EnvironmentPowerConfig['commands'], replace: boolean) => {
+      const form = formRef.current
+      if (!form || (edited.current && !replace)) {
+        return false
+      }
+      const config = { commands, ...readPowerPermissions(new FormData(form)) }
+      edited.current = true
+      setDraft(config)
+      setFormVersion((previous) => previous + 1)
+      return true
+    },
+    []
+  )
 
   useEffect(() => {
     let current = true
@@ -209,13 +231,23 @@ export function EnvironmentPowerDialog({
           {view ? (
             <form
               id={formId}
+              ref={formRef}
+              onChange={() => {
+                edited.current = true
+              }}
               onSubmit={(event) => {
                 event.preventDefault()
                 review(event.currentTarget)
               }}
             >
-              <fieldset disabled={busy} className="min-w-0">
-                <EnvironmentPowerFields config={draft ?? view.config} />
+              <fieldset disabled={busy} className="min-w-0 space-y-3">
+                <ServerPowerAgentSetup
+                  api={api}
+                  descriptor={view.descriptor}
+                  onLaunched={onClose}
+                  onApply={applyCommands}
+                />
+                <EnvironmentPowerFields key={formVersion} config={draft ?? view.config} />
               </fieldset>
             </form>
           ) : !error ? (

@@ -64,7 +64,14 @@ export async function launchEnvironmentSetupAgent(args: {
     )
     return false
   }
-  const worktreeId = worktree.id
+  return launchSetupAgentInWorkspace(worktree.id, buildEnvironmentSetupAgentPrompt(args))
+}
+
+export async function launchSetupAgentInWorkspace(
+  worktreeId: string,
+  prompt: string,
+  mayLaunch?: () => boolean
+): Promise<boolean> {
   const agent = await resolveDefaultAgentForWorktree(useAppStore.getState, worktreeId).catch(
     () => null
   )
@@ -77,15 +84,15 @@ export async function launchEnvironmentSetupAgent(args: {
     )
     return false
   }
+  if (mayLaunch && !mayLaunch()) {
+    return false
+  }
   const outcome = launchAgentInNewTabWithOutcome({
     requestId: createNonSecureContextUuid(),
     ...captureAgentTabLaunchContext(worktreeId),
     agent,
     worktreeId,
-    prompt: buildEnvironmentSetupAgentPrompt({
-      ...(args.recipeId ? { recipeId: args.recipeId } : {}),
-      ...(args.failure ? { failure: args.failure } : {})
-    }),
+    prompt,
     promptDelivery: 'submit-after-ready',
     launchSource: 'unknown',
     beforeSurfaceOpen: () =>
