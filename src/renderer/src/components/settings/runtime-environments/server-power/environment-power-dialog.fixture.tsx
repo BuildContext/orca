@@ -1,6 +1,10 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { Dialog } from '../../../ui/dialog'
 import { EnvironmentPowerConsent, type EnvironmentPowerPreview } from './environment-power-consent'
+import type { EnvironmentPowerConfig } from '../../../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
+import type { RuntimeEnvironmentPowerApi } from '../../../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
+import { EnvironmentPowerDialog } from './environment-power-dialog'
+import { azureVmCommands } from './azure-vm-power-preset'
 
 const preview: EnvironmentPowerPreview = {
   descriptor: {
@@ -35,3 +39,50 @@ export const securityReview = defineFixture({
     </Dialog>
   )
 })
+
+function settings(config: EnvironmentPowerConfig | null, agent = false) {
+  const info = {
+    descriptor: preview.descriptor,
+    config,
+    consent: config ? ('granted' as const) : null,
+    resolvedConfig: null
+  }
+  const unavailable = async (): Promise<never> => {
+    throw new Error('Not connected in a settings fixture')
+  }
+  const api: RuntimeEnvironmentPowerApi = {
+    getPowerConfig: async () => info,
+    readAgentDraft: async () =>
+      agent ? { state: 'ready', commands: preview.config.commands } : null,
+    beginAgentDraft: unavailable,
+    savePowerConfig: unavailable,
+    removePowerConfig: unavailable,
+    checkPower: unavailable,
+    inspectPowerStop: unavailable,
+    powerOn: unavailable,
+    powerOff: unavailable,
+    openPowered: unavailable
+  }
+  return defineFixture({
+    width: 640,
+    render: () => (
+      <EnvironmentPowerDialog
+        api={api}
+        environmentId={info.descriptor.environmentId}
+        name={info.descriptor.name}
+        onClose={() => {}}
+      />
+    )
+  })
+}
+
+export const azure = settings({
+  ...preview.config,
+  commands: azureVmCommands({
+    subscription: 'Engineering',
+    group: 'build-machines',
+    name: 'build-01'
+  })
+})
+export const custom = settings(preview.config)
+export const agentDraft = settings(null, true)

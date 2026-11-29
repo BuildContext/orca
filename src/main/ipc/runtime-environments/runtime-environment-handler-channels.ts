@@ -1,5 +1,7 @@
 export const RUNTIME_ENVIRONMENT_POWER_HANDLER_CHANNELS = [
   'runtimeEnvironments:getPowerConfig',
+  'runtimeEnvironments:beginPowerAgentDraft',
+  'runtimeEnvironments:readPowerAgentDraft',
   'runtimeEnvironments:savePowerConfig',
   'runtimeEnvironments:removePowerConfig',
   'runtimeEnvironments:checkPower',

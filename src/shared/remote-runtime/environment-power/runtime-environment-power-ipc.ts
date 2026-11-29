@@ -15,6 +15,10 @@ export type EnvironmentPowerConfigDescriptor = PowerTarget & {
   expectedRevision: number | null
 }
 
+export type EnvironmentPowerAgentDraft =
+  | { state: 'waiting' | 'invalid' }
+  | { state: 'ready'; commands: EnvironmentPowerConfig['commands'] }
+
 export type EnvironmentPowerConfigView = {
   descriptor: EnvironmentPowerConfigDescriptor
   config: EnvironmentPowerConfig | null
@@ -26,6 +30,10 @@ export type EnvironmentPowerConfigView = {
 }
 
 export type RuntimeEnvironmentPowerApi = {
+  beginAgentDraft: (args: { descriptor: EnvironmentPowerConfigDescriptor }) => Promise<string>
+  readAgentDraft: (args: {
+    descriptor: EnvironmentPowerConfigDescriptor
+  }) => Promise<EnvironmentPowerAgentDraft | null>
   getPowerConfig: (
     args: PowerTarget & { config?: EnvironmentPowerConfig }
   ) => Promise<EnvironmentPowerConfigView>
