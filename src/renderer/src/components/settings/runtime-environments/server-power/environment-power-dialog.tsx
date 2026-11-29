@@ -132,7 +132,7 @@ export function EnvironmentPowerDialog({
     })
   }
 
-  const shownPower = result ?? power
+  const shownPower = power ?? result
   const failure = shownPower && environmentPowerFailureLabel(shownPower, t)
   return (
     <Dialog

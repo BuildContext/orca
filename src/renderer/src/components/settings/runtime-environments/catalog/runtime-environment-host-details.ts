@@ -20,6 +20,12 @@ import {
   runtimeHostConnectionState,
   type RuntimeHostConnectionState as RuntimeServerConnectionState
 } from '../../../../../../shared/remote-runtime/host-status/runtime-host-connection-state'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import {
+  RUNTIME_ENVIRONMENT_ASLEEP_ERROR_CODE,
+  RUNTIME_ENVIRONMENT_WAKING_ERROR_CODE,
+  RUNTIME_ENVIRONMENT_WAKE_FAILED_ERROR_CODE
+} from '../../../../../../shared/remote-runtime/recipe-vm-wake'
 
 export type RuntimeHostDetails = {
   status: 'loading' | 'ready' | 'error'
@@ -28,6 +34,37 @@ export type RuntimeHostDetails = {
   remoteControl?: RuntimeStatus['remoteControl'] | null
   compatibility: RuntimeCompatVerdict | null
   error: string | null
+  powerRefusal?: 'asleep' | 'waking' | 'wake-failed'
+}
+
+export function readPowerRefusal(error: unknown): RuntimeHostDetails['powerRefusal'] {
+  if (!(error instanceof RuntimeRpcCallError)) {
+    return undefined
+  }
+  switch (error.code) {
+    case RUNTIME_ENVIRONMENT_ASLEEP_ERROR_CODE:
+      return 'asleep'
+    case RUNTIME_ENVIRONMENT_WAKING_ERROR_CODE:
+      return 'waking'
+    case RUNTIME_ENVIRONMENT_WAKE_FAILED_ERROR_CODE:
+      return 'wake-failed'
+    default:
+      return undefined
+  }
+}
+
+export function powerRefusalLabel(
+  refusal: NonNullable<RuntimeHostDetails['powerRefusal']>,
+  t: Translate
+): string {
+  switch (refusal) {
+    case 'asleep':
+      return t('environmentPower.openStopped', 'The server is off or shutting down.')
+    case 'waking':
+      return t('environmentPower.phase.starting', 'Starting server…')
+    case 'wake-failed':
+      return t('environmentPower.failed.start', 'Start failed')
+  }
 }
 
 function isTransportConnected(details: RuntimeHostDetails): boolean {
@@ -74,6 +111,9 @@ export function getHostDetailsDescription(
 ): string | null {
   if (!details || details.status === 'loading') {
     return null
+  }
+  if (details.powerRefusal) {
+    return powerRefusalLabel(details.powerRefusal, t)
   }
   if (details.status === 'error' && !isTransportConnected(details)) {
     return details.error

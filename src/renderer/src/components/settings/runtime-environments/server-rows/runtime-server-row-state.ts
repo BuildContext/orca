@@ -65,6 +65,7 @@ export function useRuntimeServerRowState(
           error: null
         }),
         status: entryReachable ? 'ready' : 'error',
+        powerRefusal: runtimeStatusEntry.snapshot?.power ? undefined : details?.powerRefusal,
         runtimeStatus: runtimeStatusEntry.status,
         compatibility: runtimeStatusEntry.status
           ? evaluateHostDetails(runtimeStatusEntry.status)

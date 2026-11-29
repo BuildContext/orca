@@ -6,6 +6,7 @@ import { LoadingSpinner } from '../../ui/LoadingSpinner'
 import { Button } from '../../ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../../ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
+import { TruncatedSidebarLabel } from '../../ui/truncated-sidebar-label'
 
 export type ServerRowStatusTone = 'success' | 'warning' | 'destructive' | 'muted'
 
@@ -45,7 +46,12 @@ export function ServerRowStatusLabel({ status }: { status: ServerRowStatus }): R
       ) : (
         <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT_CLASS[status.tone])} />
       )}
-      <span className={cn('truncate', STATUS_LABEL_CLASS[status.tone])}>{status.label}</span>
+      <TruncatedSidebarLabel
+        text={status.label}
+        className={STATUS_LABEL_CLASS[status.tone]}
+        tooltipSide="top"
+        tooltipSideOffset={4}
+      />
     </span>
   )
 }
