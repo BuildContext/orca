@@ -1,6 +1,7 @@
 import type { EnvironmentPowerConfig } from '../host-store/runtime-environment-power-records'
 import type { RuntimeHostPower } from '../host-status/runtime-host-power'
 import type { EnvironmentPowerOpening } from './environment-power-contract'
+import type { EnvironmentPowerStopInspection } from './environment-power-stop-inspection'
 
 type PowerTarget = { environmentId: string }
 export type DesktopPowerActionTrigger = 'settings' | 'sidebar'
@@ -35,6 +36,7 @@ export type RuntimeEnvironmentPowerApi = {
   }) => Promise<RuntimeHostPower>
   removePowerConfig: (args: { descriptor: EnvironmentPowerConfigDescriptor }) => Promise<void>
   checkPower: (args: PowerTarget) => Promise<{ power: RuntimeHostPower; localDetail?: string }>
+  inspectPowerStop: (args: PowerActionTarget) => Promise<EnvironmentPowerStopInspection>
   powerOn: (
     args: PowerTarget & {
       trigger: DesktopPowerActionTrigger | 'workspace-open'

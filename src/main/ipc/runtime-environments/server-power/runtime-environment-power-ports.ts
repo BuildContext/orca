@@ -191,16 +191,24 @@ export async function wakeEnvironmentPower(
   return entry.controller.open(source, Math.min(waitMs ?? budget, budget), intent)
 }
 
+export function requireStopEntry(
+  id: string,
+  source: EnvironmentPowerSource | DesktopPowerActionTrigger
+) {
+  const entry = requireEntry(id)
+  if (source === 'phone' && !entry.state.record.phone.stop) {
+    throw new RemoteRuntimeClientError('forbidden', 'Phone stop is not allowed for this server.')
+  }
+  return entry
+}
+
 export async function stopEnvironmentPower(
   id: string,
   source: EnvironmentPowerSource | DesktopPowerActionTrigger,
   waitMs?: number
 ): Promise<RuntimeHostPower> {
   await reloadEnvironmentPower(id)
-  const entry = requireEntry(id)
-  if (source === 'phone' && !entry.state.record.phone.stop) {
-    throw new RemoteRuntimeClientError('forbidden', 'Phone stop is not allowed for this server.')
-  }
+  const entry = requireStopEntry(id, source)
   const wait =
     source === 'phone'
       ? Math.min(waitMs ?? RECIPE_VM_PHONE_OPEN_HOLD_MS, RECIPE_VM_PHONE_OPEN_HOLD_MS)
@@ -212,7 +220,7 @@ export function getEnvironmentPowerLocalDetail(id: string): string | undefined {
   return entries.get(id)?.state.detail
 }
 
-export const desktopEnvironmentPowerService: EnvironmentPowerService = {
+export const desktopEnvironmentPowerService: Omit<EnvironmentPowerService, 'inspectStop'> = {
   controller: (id) => entries.get(id)?.controller,
   phone: (id, listedPairing) => {
     const entry = entries.get(id)

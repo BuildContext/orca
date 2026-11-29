@@ -64,6 +64,7 @@ function actions(transport: RpcDispatchStreamingOptions | undefined) {
   const context = rpcContextFromTransport(runtime, request, transport, undefined)
   return {
     wake: () => wake.handler({ environment, intent: 'start' }, context),
+    inspect: () => stop.handler({ environment, inspectOnly: true }, context),
     stop: () =>
       stop.handler({ environment, acknowledgeAllWorkspaces: true, waitMs: 12_000 }, context),
     check: () => status.handler({ environment, check: true }, context),
@@ -91,6 +92,13 @@ beforeEach(() => {
       effects.push('check')
       return power
     },
+    inspectStop: async () => ({
+      starting: false,
+      verified: true,
+      agents: [],
+      bots: [],
+      openTerminals: 0
+    }),
     wake: async (_id, _intent, source) => {
       effects.push(`${source}:wake`)
       return 'up'
@@ -122,8 +130,10 @@ describe('environment power authority', () => {
     grants = { wake: true, stop: false }
     await expect(call.wake()).resolves.toEqual({ opening: 'up' })
     await expect(call.stop()).rejects.toMatchObject(forbidden)
+    await expect(call.inspect()).rejects.toMatchObject(forbidden)
     grants = { wake: false, stop: true }
     await expect(call.wake()).rejects.toMatchObject(forbidden)
+    await expect(call.inspect()).resolves.toMatchObject({ verified: true, openTerminals: 0 })
     await expect(call.stop()).resolves.toEqual({ phase: 'off' })
     grants = { wake: true, stop: true }
     await expect(call.read()).rejects.toMatchObject(forbidden)
