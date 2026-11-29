@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 /** Names and counts only. Terminal output, prompts and automation definitions stay on the desktop. */
