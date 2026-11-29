@@ -9,13 +9,10 @@ import {
   type RuntimeHostPower
 } from '../../../../../../shared/remote-runtime/host-status/runtime-host-power'
 import { useTranslate } from '@/i18n/use-translate'
-import { Button } from '../../../ui/button'
-import { ServerRowChip, type ServerRowStatus } from '../../host-rows/ServerListRow'
+import type { ServerRowStatus } from '../../host-rows/ServerListRow'
 import { useEnvironmentPowerActions } from './environment-power-actions'
 import { EnvironmentPowerDialog } from './environment-power-dialog'
 import {
-  canStartEnvironmentPower,
-  canStopEnvironmentPower,
   environmentPowerFailureLabel,
   environmentPowerLabel
 } from './environment-power-presentation'
@@ -42,35 +39,26 @@ export function useRuntimeServerRowPower(
   const held = power?.consent === 'granted' && isRuntimeHostPowerHeld(power.phase)
   const failure = power && environmentPowerFailureLabel(power, t)
   const busy = actions.busy || actionBusy
-  const start = canStartEnvironmentPower(power) ? actions.start : undefined
-  const status: ServerRowStatus | undefined =
-    power && held
-      ? {
-          label: environmentPowerLabel(power, t),
-          tone: power.failure ? 'destructive' : 'muted',
-          busy: power.phase !== 'off'
-        }
-      : undefined
+  const status: ServerRowStatus | undefined = power && {
+    label: environmentPowerLabel(power, t),
+    tone: power.failure ? 'destructive' : power.phase === 'on' ? 'success' : 'muted'
+  }
 
   return {
     held,
     status,
     problem: failure ? { text: failure, destructive: true } : null,
-    chip: power && !held ? <ServerRowChip>{environmentPowerLabel(power, t)}</ServerRowChip> : null,
-    startButton:
-      held && start ? (
-        <Button type="button" variant="outline" size="xs" disabled={busy} onClick={start}>
-          {t('environmentPower.start', 'Start')}
-        </Button>
-      ) : null,
-    menu: api
-      ? {
-          open: () => setOpen(true),
-          start,
-          stop: canStopEnvironmentPower(power) ? actions.confirmStop : undefined,
-          busy
-        }
-      : undefined,
+    control:
+      power?.consent === 'granted' && api
+        ? {
+            power,
+            name: environment.name,
+            busy,
+            onStart: actions.start,
+            onStop: actions.confirmStop
+          }
+        : null,
+    openSettings: api ? () => setOpen(true) : undefined,
     dialogs: (
       <>
         {open && api ? (

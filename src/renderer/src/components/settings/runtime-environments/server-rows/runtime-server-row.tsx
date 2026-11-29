@@ -46,6 +46,9 @@ import {
 } from '../managed-servers/managed-server-row-content'
 import type { ManagedServerLifecycle } from '../managed-servers/use-managed-server-lifecycle'
 import { useRuntimeServerRowPower } from '../server-power/use-runtime-server-row-power'
+import { ServerPowerControl } from '../server-power/server-power-control'
+import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
+import { RuntimeServerRouteAndVersion } from './runtime-server-route-and-version'
 
 const NO_SSH_TARGETS: SshTarget[] = []
 const NO_DUPLICATES: readonly string[] = []
@@ -133,8 +136,8 @@ export function RuntimeServerRow({
       ? 'managed'
       : row.accessRevoked && repairable
         ? 'repair'
-        : power.startButton
-          ? 'start'
+        : power.control
+          ? 'power'
           : updateActionable
             ? 'update'
             : // Do not race the unanswered initial probe with Connect.
@@ -200,48 +203,27 @@ export function RuntimeServerRow({
     remoteUpdate?.phase === 'available'
       ? getRuntimeServerVersionText(undefined, remoteUpdate.targetVersion, t)
       : null
-  const infoParts = [sshRoute ?? address, versionText].filter(Boolean)
+  const route = [sshRoute ?? address, versionText].filter(Boolean).join(' · ')
   const newerThanAppText = getRuntimeServerNewerThanAppText(remoteUpdate, t)
 
   const meta = problemLine ? (
     <>
-      <span className={cn('truncate', problemLine.destructive && 'text-destructive')}>
-        {problemLine.text}
-      </span>
+      <TruncatedSidebarLabel
+        text={problemLine.text}
+        className={cn(problemLine.destructive && 'text-destructive')}
+        tooltipSide="top"
+        tooltipSideOffset={4}
+      />
       <span aria-hidden>·</span>
       <ServerRowDetailsToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
     </>
   ) : (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 @max-[18rem]/server-row:gap-x-1 @max-[14rem]/server-row:gap-x-0.5 @max-[14rem]/server-row:text-2xs">
-      {infoParts.length > 0 ? (
-        <span className="max-w-full truncate">{infoParts.join(' · ')}</span>
-      ) : null}
-      {availableText ? (
-        <span className="max-w-full truncate text-status-warning">
-          {availableVersion ? (
-            <>
-              <span className="@max-[18rem]/server-row:hidden">{availableText}</span>
-              <span className="@[18rem]/server-row:hidden">
-                {infoParts.length > 0 ? (
-                  <span
-                    aria-hidden
-                    className="me-1 text-muted-foreground @max-[14rem]/server-row:me-0.5"
-                  >
-                    ·
-                  </span>
-                ) : null}
-                {availableVersion}
-              </span>
-            </>
-          ) : (
-            availableText
-          )}
-        </span>
-      ) : null}
-      {newerThanAppText ? (
-        <span className="max-w-full wrap-anywhere text-xs">{newerThanAppText}</span>
-      ) : null}
-    </span>
+    <RuntimeServerRouteAndVersion
+      route={route}
+      availableText={availableText}
+      availableVersion={availableVersion}
+      newerThanAppText={newerThanAppText}
+    />
   )
 
   const primaryAction =
@@ -310,9 +292,13 @@ export function RuntimeServerRow({
             endpoint={endpoint}
             details={row.effectiveDetails}
             remoteUpdate={remoteUpdate}
-            problem={row.problem ?? problemLine?.text ?? null}
+            problem={
+              power.held
+                ? (power.problem?.text ?? null)
+                : (row.problem ?? problemLine?.text ?? null)
+            }
             sshRoute={sshRoute}
-            unreachable={row.probeFailed}
+            unreachable={!power.held && row.probeFailed}
           >
             {managed ? <ManagedServerDetailLines lifecycle={managed} /> : null}
           </RuntimeServerRowDetails>
@@ -333,7 +319,6 @@ export function RuntimeServerRow({
         descriptor={row.hostDescriptorText}
         chips={
           <>
-            {power.chip}
             {isActive ? (
               <ServerRowChip>
                 {t('auto.components.settings.serverList.defaultChip', 'Default')}
@@ -348,21 +333,37 @@ export function RuntimeServerRow({
         }
         meta={meta}
         status={power.status ?? status}
-        primaryAction={primary === 'start' ? power.startButton : primaryAction}
+        primaryAction={
+          primary === 'power' && power.control ? (
+            <ServerPowerControl
+              {...power.control}
+              connected={row.isReachable}
+              checking={row.connectionState === 'checking'}
+              onConnect={() => onConnect(environment)}
+              onDisconnect={() => onDisconnect(environment)}
+            />
+          ) : (
+            primaryAction
+          )
+        }
         menuItems={
           <RuntimeServerRowMenuItems
             showUpdate={updateActionable && primary !== 'update'}
             showConnect={
-              !row.isReachable && canConnect && primary !== 'connect' && primary !== 'retry'
+              primary !== 'power' &&
+              !row.isReachable &&
+              canConnect &&
+              primary !== 'connect' &&
+              primary !== 'retry'
             }
-            showDisconnect={row.isReachable}
+            showDisconnect={primary !== 'power' && row.isReachable}
             showMakeDefault={Boolean(onMakeDefault) && !isActive}
             sshAccessLinked={showSshAccess ? Boolean(sshAccess) : null}
             detailsExpanded={expanded}
             actionBusy={actionBusy}
             isBusy={isBusy}
             connectDisabled={power.held || row.connectionState === 'checking'}
-            powerMenu={power.menu}
+            openPowerSettings={power.openSettings}
             managedItems={
               managed ? (
                 <ManagedServerMenuItems lifecycle={managed} forgettable={managedForgettable} />

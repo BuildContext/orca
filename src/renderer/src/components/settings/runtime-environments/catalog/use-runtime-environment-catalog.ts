@@ -18,7 +18,11 @@ import {
   type PublicKnownRuntimeEnvironment
 } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { evaluateHostDetails, type RuntimeHostDetails } from './runtime-environment-host-details'
+import {
+  evaluateHostDetails,
+  readPowerRefusal,
+  type RuntimeHostDetails
+} from './runtime-environment-host-details'
 
 type RuntimeEnvironmentCatalog = {
   environments: PublicKnownRuntimeEnvironment[]
@@ -139,6 +143,7 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
               } catch (error) {
                 // Record null status so sidebar pickers distinguish unreachable from unprobed.
                 const remoteControl = extractRuntimeTransportDiagnostics(error)
+                const powerRefusal = readPowerRefusal(error)
                 await useAppStore.getState().readRuntimeHostStatusSnapshots()
                 if (!mountedRef.current) {
                   return
@@ -150,7 +155,12 @@ export function useRuntimeEnvironmentCatalog(): RuntimeEnvironmentCatalog {
                     runtimeStatus: null,
                     remoteControl: remoteControl ?? null,
                     compatibility: null,
-                    error: error instanceof Error ? error.message : String(error)
+                    powerRefusal,
+                    error: powerRefusal
+                      ? null
+                      : error instanceof Error
+                        ? error.message
+                        : String(error)
                   }
                 }))
               }

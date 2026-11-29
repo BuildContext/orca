@@ -8,7 +8,12 @@ import { useAppStore } from '@/store/index'
 import { describeRuntimeCompatBlock } from '@/runtime/hosts/display/runtime-host-copy'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { evaluateHostDetails, type RuntimeHostDetails } from './runtime-environment-host-details'
+import {
+  evaluateHostDetails,
+  powerRefusalLabel,
+  readPowerRefusal,
+  type RuntimeHostDetails
+} from './runtime-environment-host-details'
 import { LOCAL_RUNTIME_VALUE, NO_RUNTIME_VALUE } from './runtime-environment-selection'
 import { refreshRuntimeProjectWorktreesAndLineage } from '@/hooks/ipc-events/workspace-catalog/runtime-project-refresh-scheduler'
 
@@ -130,7 +135,12 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return true
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to connect server.'
+      const powerRefusal = readPowerRefusal(error)
+      const message = powerRefusal
+        ? powerRefusalLabel(powerRefusal, t)
+        : error instanceof Error
+          ? error.message
+          : 'Failed to connect server.'
       const remoteControl = extractRuntimeTransportDiagnostics(error)
       await useAppStore.getState().readRuntimeHostStatusSnapshots()
       if (mountedRef.current) {
@@ -141,10 +151,11 @@ export function useRuntimeEnvironmentConnectionActions({
             runtimeStatus: null,
             remoteControl: remoteControl ?? null,
             compatibility: null,
-            error: message
+            powerRefusal,
+            error: powerRefusal ? null : message
           }
         }))
-        setSwitchError(message)
+        setSwitchError(powerRefusal ? null : message)
         toast.error(message)
       }
       return false

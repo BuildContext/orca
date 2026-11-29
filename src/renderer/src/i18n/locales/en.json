@@ -31807,6 +31807,8 @@
     }
   },
   "environmentPower": {
+    "openStopped": "The server is off or shutting down.",
+    "failed": { "start": "Start failed" },
     "startFailed": "Could not start {{name}}. Check its power settings.",
     "confirmStop": {
       "title": "Shut down {{name}}?",
