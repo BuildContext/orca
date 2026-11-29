@@ -8870,6 +8870,13 @@
     "cloneFailedLine": "Couldn’t clone {{name}}."
   },
   "environmentPower": {
+    "confirmWake": {
+      "title": "Start the server?",
+      "description": "Start {{name}} to open this workspace.",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "phoneWakeDenied": "This phone cannot start this server. Start it from the paired computer.",
     "confirmStop": {
       "title": "Shut down {{name}}?",
       "message": "Shutting down interrupts sessions in every workspace, including other users’ sessions. Current activity is unknown."

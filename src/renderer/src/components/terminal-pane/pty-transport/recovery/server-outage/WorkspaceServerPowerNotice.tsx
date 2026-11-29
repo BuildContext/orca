@@ -9,6 +9,12 @@ import { connectRuntimeHostAndReloadProjects } from '@/components/status-bar/hos
 import { selectRuntimeServerName } from './remote-server-outage'
 import { WorkspacePowerNoticeContext } from './workspace-power-notice-context'
 import { ServerPowerRecoveryCard, type PowerRecoveryStage } from './ServerPowerRecoveryCard'
+import {
+  useWorkspacePowerPrompt,
+  setWorkspacePowerPrompt,
+  takeWorkspacePowerPrompt
+} from '@/runtime/hosts/server-power/workspace-power-prompt'
+import { WorkspacePowerStartDialog } from './WorkspacePowerStartDialog'
 
 export function WorkspaceServerPowerNotice({
   worktreeId,
@@ -32,6 +38,7 @@ export function WorkspaceServerPowerNotice({
     environmentId ? selectRuntimeServerName(state, environmentId) : ''
   )
   const t = useTranslate()
+  const prompt = useWorkspacePowerPrompt()
   const [following, setFollowing] = useState<{ id: string; revision: number } | null>(null)
   const snapshot = entry?.snapshot
   const waking = power?.phase === 'starting' || power?.phase === 'waiting-for-server'
@@ -72,15 +79,27 @@ export function WorkspaceServerPowerNotice({
     const timer = setTimeout(() => setFollowing(null), 1500)
     return () => clearTimeout(timer)
   }, [stage, environmentId])
-  const start = () => {
+  const start = (confirmed = false) => {
     if (!environmentId) {
+      return
+    }
+    if (!confirmed && worktreeId && snapshot && power?.phase === 'off' && !power.autoWakeOnOpen) {
+      setWorkspacePowerPrompt({
+        workspaceId: worktreeId,
+        environmentId,
+        pairingRevision: snapshot.pairingRevision
+      })
       return
     }
     if (power?.phase === 'on' && !power.failure) {
       void connectRuntimeHostAndReloadProjects(environmentId)
     } else {
       void window.api.runtimeEnvironments.power
-        ?.powerOn({ environmentId, trigger: 'workspace-open' })
+        ?.powerOn({
+          environmentId,
+          trigger: 'workspace-open',
+          expectedPairingRevision: snapshot?.pairingRevision
+        })
         .catch(() =>
           toast.error(
             t(
@@ -95,12 +114,28 @@ export function WorkspaceServerPowerNotice({
   return (
     <WorkspacePowerNoticeContext.Provider value={stage ? environmentId : null}>
       {children}
+      {prompt &&
+      worktreeId === prompt.workspaceId &&
+      environmentId === prompt.environmentId &&
+      snapshot?.pairingRevision === prompt.pairingRevision &&
+      power?.consent === 'granted' &&
+      power.phase === 'off' ? (
+        <WorkspacePowerStartDialog
+          host={host}
+          onNo={() => takeWorkspacePowerPrompt(prompt)}
+          onYes={() => {
+            if (takeWorkspacePowerPrompt(prompt)) {
+              start(true)
+            }
+          }}
+        />
+      ) : null}
       {stage && power ? (
         <ServerPowerRecoveryCard
           stage={stage}
           power={power}
           host={host}
-          onStart={window.api.runtimeEnvironments.power ? start : undefined}
+          onStart={window.api.runtimeEnvironments.power ? () => start() : undefined}
         />
       ) : null}
     </WorkspacePowerNoticeContext.Provider>

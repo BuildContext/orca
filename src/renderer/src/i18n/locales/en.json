@@ -31807,6 +31807,12 @@
     }
   },
   "environmentPower": {
+    "confirmWake": {
+      "title": "Start the server?",
+      "description": "Start {{name}} to open this workspace.",
+      "yes": "Yes",
+      "no": "No"
+    },
     "openStopped": "The server is off or shutting down.",
     "failed": { "start": "Start failed", "readiness": "Server not reachable" },
     "startFailed": "Could not start {{name}}. Check its power settings.",

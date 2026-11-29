@@ -46,6 +46,7 @@ const relayHostSchema = z.looseObject({
     .object({
       phase: z.enum(['unknown', 'on', 'off', 'starting', 'waiting-for-server', 'stopping']),
       canWake: optionalFlag,
+      confirmWakeOnOpen: optionalFlag,
       canStop: optionalFlag,
       failed: z.enum(['status', 'start', 'readiness', 'stop']).optional().catch(undefined)
     })
