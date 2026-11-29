@@ -2947,7 +2947,13 @@
       "hostUnsupported": "Одобрено. Обновите Orca на сервере рабочего пространства, чтобы запустить настройку для существующего рабочего пространства.",
       "changedAgain": "Настройка не запущена: orca.yaml этого рабочего пространства изменился с момента вашей проверки.",
       "runFailed": "Не удалось запустить настройку."
-    }
+    },
+    "groupProjects_one": "Группа · {{count}} проект",
+    "groupProjects_other": "Группа · {{count}} проекта",
+    "groupSetupSkipped": "Настройка не запустилась: настройка этой группы ещё не одобрена на том компьютере.",
+    "groupProjects_many": "Группа · {{count}} проектов",
+    "groupProjects_few": "Группа · {{count}} проекта",
+    "groupCreateUnconfirmed": "Компьютер не сообщил, какое рабочее пространство создал. Проверьте рабочие пространства, прежде чем создавать ещё одно."
   },
   "notifications": {
     "desktopChannel": {
@@ -5515,7 +5521,10 @@
       "repositoryNotInOrca": "Репозиторий не добавлен в Orca",
       "status": "Статус",
       "type": "Тип",
-      "workspaceCreationRequirement": "Рабочие пространства можно создавать только на основе задач и пул-реквестов GitHub."
+      "workspaceCreationRequirement": "Рабочие пространства можно создавать только на основе задач и пул-реквестов GitHub.",
+      "notInOrca": "Нет в Orca",
+      "cloneTo": "Клонировать на {{host}}",
+      "chooseItsFolder": "Выбрать папку…"
     },
     "projectFieldEditors": {
       "clearField": "Очистить поле",
