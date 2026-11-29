@@ -101,6 +101,7 @@ export type SharedControlSocketClose = {
 }
 
 export type CloseSocketOptions = {
+  socketMode?: 'close' | 'terminate'
   preserveReadyWaitersAndPendingRequests?: boolean
   close?: SharedControlSocketClose
 }

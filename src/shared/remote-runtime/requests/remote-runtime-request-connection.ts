@@ -126,7 +126,7 @@ export class RemoteRuntimeRequestConnection {
     })
   }
 
-  close(error?: Error): void {
+  close(error?: Error, mode: 'close' | 'terminate' = 'close'): void {
     const ws = this.ws
     const cleanup = this.socketCleanup
     this.ws = this.handshake = null
@@ -142,7 +142,7 @@ export class RemoteRuntimeRequestConnection {
 
     try {
       cleanup?.()
-      ws?.close()
+      ws?.[mode]()
     } catch {
       // Best-effort shutdown for a cached remote control connection.
     }

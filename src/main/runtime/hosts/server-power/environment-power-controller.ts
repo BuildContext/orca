@@ -288,7 +288,7 @@ export class EnvironmentPowerController {
   }
 
   private set(phase: RuntimeHostPowerPhase, failure?: PowerFailure): void {
-    const held = isRuntimeHostPowerHeld(this.power.phase)
+    const previous = this.power.phase
     const now = Date.now()
     this.power = {
       phase,
@@ -302,12 +302,16 @@ export class EnvironmentPowerController {
     }
     this.checks.setPhase(phase)
     this.ports.publish(this.power)
-    if (this.power.phase === phase && isRuntimeHostPowerHeld(phase) !== held) {
-      if (held) {
-        this.ports.reconnect()
-      } else {
+    if (this.power.phase !== phase || previous === phase) {
+      return
+    }
+    if (isRuntimeHostPowerHeld(phase)) {
+      // A previously admitted transport can finish opening while shutdown is being confirmed.
+      if (phase === 'off' || !isRuntimeHostPowerHeld(previous)) {
         this.ports.held()
       }
+    } else if (isRuntimeHostPowerHeld(previous)) {
+      this.ports.reconnect()
     }
   }
 }
