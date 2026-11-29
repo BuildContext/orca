@@ -65,9 +65,8 @@ export function ServerPowerAgentSetup({
       }
     } catch {
       setError(powerSetupText(t, 'ai.failed'))
-    } finally {
-      setLaunching(false)
     }
+    setLaunching(false)
   }
   return (
     <div className="space-y-2">
