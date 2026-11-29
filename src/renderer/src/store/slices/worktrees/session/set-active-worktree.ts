@@ -23,7 +23,8 @@ import {
   clearWorktreeSleepIntent,
   hasWorktreeSleepIntent
 } from '@/lib/workspace/sleep/worktree-sleep-intent'
-import { isWorkspaceTerminalPrepHeld } from '@/runtime/hosts/server-power/environment-power-hold'
+import { isWorkspaceTerminalPrepHeld } from '@/runtime/hosts/server-power/workspace-terminal-prep-hold'
+import type { RuntimeStatuses } from '../../runtime-status/views/runtime-status-subscriptions'
 import {
   pendingActivationTerminalPrepCancels,
   shouldDeferActivationTerminalPrep
@@ -33,7 +34,8 @@ import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-sli
 
 export function createSetActiveWorktree(
   set: WorktreeSliceSet,
-  get: WorktreeSliceGet
+  get: WorktreeSliceGet,
+  readStatuses: () => RuntimeStatuses
 ): WorktreeSlice['setActiveWorktree'] {
   return (worktreeId, executionHostId, options) => {
     const stateTransition = options?.stateTransition?.(get())
@@ -106,7 +108,7 @@ export function createSetActiveWorktree(
       // Selecting still reveals the workspace. Remounting a dead pane here would spawn while off.
       powerHeld =
         (tabs.length > 0 || hasWorktreeSleepIntent(worktreeId)) &&
-        isWorkspaceTerminalPrepHeld(s, worktreeId, executionHostId)
+        isWorkspaceTerminalPrepHeld(s, readStatuses(), worktreeId, executionHostId)
       const wakeable = powerHeld ? [] : tabs.filter(isWakeable)
       const allDead =
         worktreeId != null &&
@@ -190,7 +192,7 @@ export function createSetActiveWorktree(
           if (
             s.activeWorktreeId !== worktreeId ||
             s.activeWorkspaceExecutionHostId !== (executionHostId ?? null) ||
-            isWorkspaceTerminalPrepHeld(s, worktreeId, executionHostId)
+            isWorkspaceTerminalPrepHeld(s, readStatuses(), worktreeId, executionHostId)
           ) {
             return s
           }
