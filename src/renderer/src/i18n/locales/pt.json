@@ -10435,6 +10435,21 @@
           "description": "Mostra controles de configuração e destinos de execução de espaço de trabalho para ambientes sob demanda pertencentes ao repositório.",
           "cloudVmToggleLabel": "Alternar VM na Nuvem"
         },
+        "serverHold": {
+          "search": {
+            "title": "Retenção do servidor",
+            "description": "Inicie, pare e desligue automaticamente servidores pareados para economizar custos de nuvem.",
+            "keywordServer": "servidor",
+            "keywordPower": "energia",
+            "keywordShutdown": "desligamento",
+            "keywordWake": "ativação",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "Permite que este desktop inicie e pare servidores pareados (por exemplo, uma VM do Azure), inicie um ao abrir seu workspace e o desligue quando estiver inativo. Aplica-se imediatamente. Desativar interrompe o gerenciamento de energia na hora; as configurações de energia salvas permanecem intactas no disco.",
+          "toggleLabel": "Alternar retenção do servidor"
+        },
         "AppearanceWindowSidebarSection": {
           "usagePercentageDisplayUsed": "Usado",
           "usagePercentageDisplayRemaining": "Restante"

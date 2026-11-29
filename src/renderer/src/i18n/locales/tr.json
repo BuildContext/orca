@@ -13393,6 +13393,21 @@
           "description": "Repository'e ait, isteğe bağlı ortamlar için kurulum kontrollerini ve çalışma alanı çalıştırma hedeflerini gösterir.",
           "cloudVmToggleLabel": "Cloud VM'i Aç/Kapat"
         },
+        "serverHold": {
+          "search": {
+            "title": "Sunucu tutma",
+            "description": "Bulut maliyetinden tasarruf etmek için eşleştirilmiş sunucuları başlatın, durdurun ve otomatik olarak kapatın.",
+            "keywordServer": "sunucu",
+            "keywordPower": "güç",
+            "keywordShutdown": "kapatma",
+            "keywordWake": "uyandırma",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "Bu masaüstünün eşleştirilmiş sunucuları (örneğin bir Azure VM) başlatıp durdurmasına, çalışma alanını açtığınızda birini uyandırmasına ve boştayken kapatmasına olanak tanır. Hemen uygulanır. Kapatmak güç yönetimini anında durdurur; kaydedilmiş sunucu güç ayarları diskte olduğu gibi kalır.",
+          "toggleLabel": "Sunucu tutmayı değiştir"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Ajan",
           "agentArgs": "CLI argümanları",

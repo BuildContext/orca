@@ -13168,6 +13168,21 @@
           "description": "Affiche les contrôles de configuration et les cibles d'exécution espace de travail pour les environnements détenus par le dépôt, à la demande.",
           "cloudVmToggleLabel": "Activer/désactiver Cloud VM"
         },
+        "serverHold": {
+          "search": {
+            "title": "Maintien du serveur",
+            "description": "Démarrez, arrêtez et éteignez automatiquement les serveurs associés pour réduire les coûts cloud.",
+            "keywordServer": "serveur",
+            "keywordPower": "alimentation",
+            "keywordShutdown": "arrêt",
+            "keywordWake": "réveil",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "Permet à ce bureau de démarrer et d’arrêter des serveurs associés (par exemple une VM Azure), d’en démarrer un lorsque vous ouvrez son espace de travail et de l’arrêter en cas d’inactivité. S’applique immédiatement. La désactivation arrête aussitôt la gestion de l’alimentation ; les réglages d’alimentation enregistrés restent intacts sur le disque.",
+          "toggleLabel": "Basculer le maintien du serveur"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agent",
           "agentArgs": "Arguments CLI",

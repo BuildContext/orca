@@ -13231,6 +13231,21 @@
           "description": "顯示存放庫自帶隨需環境的設定控制項和工作區執行目標。",
           "cloudVmToggleLabel": "切換雲端虛擬機器"
         },
+        "serverHold": {
+          "search": {
+            "title": "伺服器保持",
+            "description": "啟動、停止並自動關閉已配對伺服器，以節省雲端成本。",
+            "keywordServer": "server",
+            "keywordPower": "power",
+            "keywordShutdown": "shutdown",
+            "keywordWake": "wake",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "允許此桌面啟動和停止已配對的伺服器（例如 Azure 虛擬機器），在您開啟其工作區時喚醒一個，並在閒置時將其關閉。立即生效。關閉後會立即停止電源管理；已儲存的伺服器電源設定在磁碟上保持不變。",
+          "toggleLabel": "切換伺服器保持"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "代理程式",
           "agentArgs": "CLI 參數",

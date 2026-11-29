@@ -12818,6 +12818,21 @@
           "description": "Muestra controles de configuración y destinos de ejecución de espacios de trabajo para entornos bajo demanda del repositorio.",
           "cloudVmToggleLabel": "Activar o desactivar VM en la nube"
         },
+        "serverHold": {
+          "search": {
+            "title": "Retención del servidor",
+            "description": "Inicie, detenga y apague automáticamente los servidores vinculados para ahorrar costes en la nube.",
+            "keywordServer": "servidor",
+            "keywordPower": "energía",
+            "keywordShutdown": "apagado",
+            "keywordWake": "activación",
+            "keywordAzure": "azure"
+          }
+        },
+        "serverHoldExperimentalSetting": {
+          "description": "Permite a este escritorio iniciar y detener servidores vinculados (por ejemplo, una VM de Azure), iniciar uno al abrir su espacio de trabajo y apagarlo cuando esté inactivo. Se aplica de inmediato. Al desactivarlo, la gestión de energía se detiene al instante; los ajustes de energía guardados permanecen intactos en el disco.",
+          "toggleLabel": "Alternar retención del servidor"
+        },
         "SourceControlActionRepoOverrideNote": {
           "agent": "Agente",
           "agentArgs": "Argumentos CLI",
