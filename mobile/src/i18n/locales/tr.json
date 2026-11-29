@@ -8788,6 +8788,74 @@
     "headerMissing": "Bu sunucuyu eklemek için {{header}} alanını doldurun.",
     "servers": "Sunucular"
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Boştayken kapat",
+      "minutes": "Hareketsizlik süresi (dakika)",
+      "warning": "Orca bu bilgisayarda açıkken sunucuyu sormadan durdurabilir. Boştaki terminal oturumları kesintiye uğrar. Bu, bulut sağlayıcınızın kapatma zamanlamasını değiştirmez.",
+      "reset": "Zamanlayıcıyı sıfırla",
+      "unscheduled": "Planlanmış boşta kapatma yok",
+      "deadline": "Boşta kapatma {{time}} için planlandı",
+      "interval": "{{minutes}} dk hareketsizlikten sonra"
+    },
+    "preset": "Güç sağlayıcı",
+    "custom": "Özel komut",
+    "azure": {
+      "title": "Azure VM",
+      "help": "Bu bilgisayardaki Azure CLI'sini kullanır. Durdurma, işlem ücretlerini durdurmak için VM'yi serbest bırakır; depolama ücretleri devam edebilir.",
+      "subscription": "Abonelik kimliği veya adı",
+      "group": "Kaynak grubu",
+      "name": "Sanal makine adı"
+    },
+    "ai": {
+      "local": "Gücü bir aracıyla ayarlamak için yerel bir çalışma alanı açın.",
+      "failed": "Kurulum başlatılamadı. Güç ayarlarını yeniden açıp tekrar deneyin.",
+      "setup": "Yapay zeka ile kur",
+      "apply": "Aracı taslağını kullan",
+      "imported": "Aracı taslağı dolduruldu. Kaydetmeden önce komutları gözden geçirin.",
+      "waiting": "Aracının taslağı bekleniyor…",
+      "invalid": "Taslak henüz geçerli bir komut kümesi değil.",
+      "help": "Varsayılan aracınız yerel bir çalışma alanında komutlar önerir. Bunları yalnızca siz onaylayabilirsiniz."
+    },
+    "activity": {
+      "agents": "Aracılar ve çalışanlar: {{names}}",
+      "bots": "Botlar: {{names}}",
+      "partial": "Tüm etkinlik doğrulanamadı.",
+      "none": "Mevcut etkinlik: yok.",
+      "terminals": "Açık terminaller: {{total}}",
+      "checking": "Mevcut etkinlik: kontrol ediliyor"
+    },
+    "confirmWake": {
+      "title": "Sunucu başlatılsın mı?",
+      "description": "Bu çalışma alanını açmak için {{name}} sunucusunu başlatın.",
+      "yes": "Evet",
+      "no": "Hayır"
+    },
+    "phoneWakeDenied": "Bu telefon bu sunucuyu başlatamaz. Eşleştirilmiş bilgisayardan başlatın.",
+    "confirmStop": {
+      "title": "{{name}} kapatılsın mı?",
+      "description": "Bu sunucunun kapatılması, diğer kullanıcıların oturumları da dahil olmak üzere üzerindeki her çalışma alanındaki çalışan oturumları kesintiye uğratır.",
+      "afterStart": "Bu sunucu başlatılıyor. Başlatma biter bitmez kapanacak."
+    },
+    "stop": "Durdur",
+    "openStopped": "Sunucu kapalı veya kapanıyor.",
+    "start": "Başlat",
+    "phase": {
+      "unknown": "Güç durumu bilinmiyor",
+      "off": "Kapalı",
+      "on": "Açık",
+      "starting": "Sunucu başlatılıyor…",
+      "waiting": "Orca sunucusu bekleniyor…",
+      "stopping": "Kapatılıyor…"
+    },
+    "failed": {
+      "status": "Güç kontrolü başarısız",
+      "start": "Başlatma başarısız",
+      "readiness": "Sunucuya ulaşılamıyor",
+      "stop": "Kapatma başarısız"
+    },
+    "checkBeforeRetry": "Tekrar denemeden önce sunucu gücünü kontrol edin."
+  },
   "hostFolders": {
     "chooseFolderTitle": "Klasör seçin",
     "onHost": "{{host}} üzerinde",

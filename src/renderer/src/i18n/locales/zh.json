@@ -31217,6 +31217,121 @@
       "unsupported": "这个服务器用了 SSE、自带的 OAuth 客户端，或从环境读取的值，Orca 无法按原样添加"
     }
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "空闲时关机",
+      "minutes": "不活动分钟数",
+      "warning": "在此计算机上打开 Orca 期间，它可以不经询问直接停止服务器。空闲的终端会话将被中断。这不会更改云服务提供商的关机计划。",
+      "reset": "重置计时器",
+      "unscheduled": "未计划空闲关机",
+      "deadline": "空闲关机计划于 {{time}}",
+      "interval": "不活动 {{minutes}} 分钟后"
+    },
+    "preset": "电源提供商",
+    "custom": "自定义命令",
+    "azure": {
+      "title": "Azure 虚拟机",
+      "help": "使用此计算机上的 Azure CLI。停止会取消分配虚拟机以停止计算费用；存储费用可能继续。",
+      "subscription": "订阅 ID 或名称",
+      "group": "资源组",
+      "name": "虚拟机名称"
+    },
+    "ai": {
+      "local": "打开本地工作区以使用智能体设置电源。",
+      "failed": "无法启动设置。重新打开电源设置并重试。",
+      "setup": "使用 AI 设置",
+      "apply": "使用智能体草稿",
+      "imported": "智能体草稿已填入。保存前请检查命令。",
+      "waiting": "正在等待智能体的草稿…",
+      "invalid": "该草稿尚不是一组有效的命令。",
+      "help": "您的默认智能体会在本地工作区中提出命令。只有您可以批准它们。"
+    },
+    "activity": {
+      "agents": "智能体和工作者：{{names}}",
+      "bots": "机器人：{{names}}",
+      "partial": "无法验证所有活动。",
+      "none": "当前活动：无。",
+      "terminals": "打开的终端：{{total}}",
+      "checking": "当前活动：正在检查"
+    },
+    "confirmWake": {
+      "title": "启动服务器？",
+      "description": "启动 {{name}} 以打开此工作区。",
+      "yes": "是",
+      "no": "否"
+    },
+    "openStopped": "服务器已关闭或正在关机。",
+    "failed": {
+      "start": "启动失败",
+      "readiness": "服务器不可达"
+    },
+    "startFailed": "无法启动 {{name}}。请检查其电源设置。",
+    "confirmStop": {
+      "title": "关闭 {{name}}？",
+      "description": "关闭此服务器将中断其上每个工作区中正在运行的会话，包括其他用户的会话。",
+      "afterStart": "此服务器正在启动。启动完成后将立即关机。"
+    },
+    "cancel": "取消",
+    "stop": "停止",
+    "allowed": "已允许",
+    "notAllowed": "不允许",
+    "trustTitle": "允许本地电源命令？",
+    "trustNotice": "这些命令在此计算机上运行，而不是在服务器上。保存后会立即运行状态命令。",
+    "pairedServer": "已配对服务器",
+    "fingerprint": "主机密钥指纹",
+    "passEnv": "其他环境变量",
+    "autoWake": "打开工作区时启动",
+    "phoneWake": "从手机启动",
+    "phoneStop": "从手机停止",
+    "back": "返回",
+    "saving": "正在保存…",
+    "allowSave": "允许并保存",
+    "previewChanged": "服务器或其电源设置已更改。重新打开电源设置以检查当前配置。",
+    "configTitle": "电源设置",
+    "configDescription": "配置本地命令以检查、启动和停止 {{name}}。",
+    "configured": "电源命令已配置",
+    "checking": "正在检查…",
+    "check": "检查电源",
+    "rearm": "已配对的主机密钥已更改。使用前请重新检查并批准命令。",
+    "loading": "正在加载电源设置…",
+    "removeConfig": "删除电源设置",
+    "close": "关闭",
+    "resolving": "正在解析命令…",
+    "review": "检查并保存…",
+    "statusCommand": "状态命令",
+    "startCommand": "启动命令",
+    "stopCommand": "停止命令",
+    "invalidArgument": "以双引号开头的参数必须是有效的 JSON 字符串。",
+    "argumentHelp": "每行输入一个参数，不使用 shell 引号。对于空参数、多行参数或以双引号开头的参数，请使用 JSON 字符串。",
+    "statusOutput": "只打印一行：on、off、starting、stopping 或 unknown。",
+    "program": "程序",
+    "arguments": "参数",
+    "passEnvHelp": "仅输入名称，每行一个。命令将从此计算机继承它们的值。",
+    "consentRequired": "电源命令需要批准",
+    "phase": {
+      "unknown": "电源状态未知",
+      "off": "已关机",
+      "on": "已开机",
+      "starting": "正在启动服务器…",
+      "waiting": "正在等待 Orca 服务器…",
+      "stopping": "正在关机…"
+    },
+    "failure": {
+      "notFound": "在此计算机上未找到已配置的程序。",
+      "exit": "本地电源命令失败。请在电源设置中检查其诊断信息。",
+      "timeout": "电源操作超时。请检查服务器的电源状态。",
+      "output": "电源命令返回了无效或过多的输出。",
+      "stillOff": "提供商仍报告服务器已关闭。",
+      "unreachable": "无法确认服务器已就绪。请检查网络连接。",
+      "contradicted": "提供商报告服务器已关闭，但 Orca 却收到了服务器的响应。请检查命令所针对的服务器。"
+    },
+    "settingsMenu": "电源…",
+    "start": "启动",
+    "shuttingDown": "正在关机",
+    "autoWakeHelp": "打开工作区可能会启动此服务器并产生提供商费用。恢复会话不会启动它。",
+    "phoneWakeHelp": "允许与此桌面直接配对的手机启动此服务器。",
+    "phoneStopHelp": "允许该手机关闭此服务器，这将中断每个工作区中的会话。"
+  },
   "activityInbox": {
     "accessRequest": "{{name}} 请求访问权限",
     "accessContext": "访问请求 · {{source}}",

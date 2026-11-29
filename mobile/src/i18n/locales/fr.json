@@ -8547,6 +8547,74 @@
     "headerMissing": "Renseignez {{header}} pour ajouter ce serveur.",
     "servers": "Serveurs"
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Arrêter en cas d’inactivité",
+      "minutes": "Minutes d’inactivité",
+      "warning": "Tant qu’Orca est ouvert sur cet ordinateur, il peut arrêter le serveur sans confirmation. Les sessions de terminal inactives seront interrompues. Cela ne modifie pas le calendrier d’arrêt de votre fournisseur cloud.",
+      "reset": "Réinitialiser le minuteur",
+      "unscheduled": "Aucun arrêt pour inactivité programmé",
+      "deadline": "Arrêt pour inactivité programmé à {{time}}",
+      "interval": "Après {{minutes}} min d’inactivité"
+    },
+    "preset": "Fournisseur d’alimentation",
+    "custom": "Commande personnalisée",
+    "azure": {
+      "title": "VM Azure",
+      "help": "Utilise l’interface CLI Azure sur cet ordinateur. L’arrêt désalloue la VM pour stopper les frais de calcul ; des frais de stockage peuvent continuer.",
+      "subscription": "ID ou nom de l’abonnement",
+      "group": "Groupe de ressources",
+      "name": "Nom de la machine virtuelle"
+    },
+    "ai": {
+      "local": "Ouvrez un espace de travail local pour configurer l’alimentation avec un agent.",
+      "failed": "Impossible de démarrer la configuration. Rouvrez les réglages d’alimentation et réessayez.",
+      "setup": "Configurer avec l’IA",
+      "apply": "Utiliser le brouillon de l’agent",
+      "imported": "Brouillon de l’agent rempli. Vérifiez les commandes avant d’enregistrer.",
+      "waiting": "En attente du brouillon de l’agent…",
+      "invalid": "Le brouillon n’est pas encore un ensemble de commandes valide.",
+      "help": "Votre agent par défaut propose des commandes dans un espace de travail local. Vous seul pouvez les approuver."
+    },
+    "activity": {
+      "agents": "Agents et workers : {{names}}",
+      "bots": "Bots : {{names}}",
+      "partial": "Impossible de vérifier toute l’activité.",
+      "none": "Activité actuelle : aucune.",
+      "terminals": "Terminaux ouverts : {{total}}",
+      "checking": "Activité actuelle : vérification"
+    },
+    "confirmWake": {
+      "title": "Démarrer le serveur ?",
+      "description": "Démarrez {{name}} pour ouvrir cet espace de travail.",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "phoneWakeDenied": "Ce téléphone ne peut pas démarrer ce serveur. Démarrez-le depuis l’ordinateur associé.",
+    "confirmStop": {
+      "title": "Arrêter {{name}} ?",
+      "description": "L’arrêt de ce serveur interrompt les sessions en cours dans chaque espace de travail, y compris celles d’autres utilisateurs.",
+      "afterStart": "Ce serveur est en cours de démarrage. Il s’arrêtera dès la fin du démarrage."
+    },
+    "stop": "Arrêter",
+    "openStopped": "Le serveur est éteint ou en cours d’arrêt.",
+    "start": "Démarrer",
+    "phase": {
+      "unknown": "État d’alimentation inconnu",
+      "off": "Éteint",
+      "on": "Allumé",
+      "starting": "Démarrage du serveur…",
+      "waiting": "En attente du serveur Orca…",
+      "stopping": "Arrêt en cours…"
+    },
+    "failed": {
+      "status": "Échec de la vérification d’alimentation",
+      "start": "Échec du démarrage",
+      "readiness": "Serveur inaccessible",
+      "stop": "Échec de l’arrêt"
+    },
+    "checkBeforeRetry": "Vérifiez l’alimentation du serveur avant de réessayer."
+  },
   "hostFolders": {
     "chooseFolderTitle": "Choisir un dossier",
     "onHost": "Sur {{host}}",

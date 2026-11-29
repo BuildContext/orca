@@ -8331,6 +8331,74 @@
     "headerMissing": "請填寫 {{header}} 才能新增此伺服器。",
     "servers": "伺服器"
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "閒置時關機",
+      "minutes": "不活動分鐘數",
+      "warning": "在此電腦上開啟 Orca 期間，它可以不經詢問直接停止伺服器。閒置的終端機會話將被中斷。這不會更改雲端服務提供商的關機計劃。",
+      "reset": "重設計時器",
+      "unscheduled": "未計劃閒置關機",
+      "deadline": "閒置關機計劃於 {{time}}",
+      "interval": "不活動 {{minutes}} 分鐘後"
+    },
+    "preset": "電源提供商",
+    "custom": "自訂命令",
+    "azure": {
+      "title": "Azure 虛擬機器",
+      "help": "使用此電腦上的 Azure CLI。停止會取消配置虛擬機器以停止計算費用；儲存費用可能繼續。",
+      "subscription": "訂閱 ID 或名稱",
+      "group": "資源群組",
+      "name": "虛擬機器名稱"
+    },
+    "ai": {
+      "local": "開啟本地工作區以使用智能體設定電源。",
+      "failed": "無法啟動設定。重新開啟電源設定並重試。",
+      "setup": "使用 AI 設定",
+      "apply": "使用智能體草稿",
+      "imported": "智能體草稿已填入。儲存前請檢查命令。",
+      "waiting": "正在等待智能體的草稿…",
+      "invalid": "該草稿尚不是一組有效的命令。",
+      "help": "您的預設智能體會在本地工作區中提出命令。只有您可以批准它們。"
+    },
+    "activity": {
+      "agents": "智能體和工作者：{{names}}",
+      "bots": "機器人：{{names}}",
+      "partial": "無法驗證所有活動。",
+      "none": "目前活動：無。",
+      "terminals": "開啟的終端機：{{total}}",
+      "checking": "目前活動：正在檢查"
+    },
+    "confirmWake": {
+      "title": "啟動伺服器？",
+      "description": "啟動 {{name}} 以開啟此工作區。",
+      "yes": "是",
+      "no": "否"
+    },
+    "phoneWakeDenied": "此手機無法啟動此伺服器。請從已配對的電腦啟動。",
+    "confirmStop": {
+      "title": "關閉 {{name}}？",
+      "description": "關閉此伺服器將中斷其上每個工作區中正在執行的會話，包括其他使用者的會話。",
+      "afterStart": "此伺服器正在啟動。啟動完成後將立即關機。"
+    },
+    "stop": "停止",
+    "openStopped": "伺服器已關閉或正在關機。",
+    "start": "啟動",
+    "phase": {
+      "unknown": "電源狀態未知",
+      "off": "已關機",
+      "on": "已開機",
+      "starting": "正在啟動伺服器…",
+      "waiting": "正在等待 Orca 伺服器…",
+      "stopping": "正在關機…"
+    },
+    "failed": {
+      "status": "電源檢查失敗",
+      "start": "啟動失敗",
+      "readiness": "伺服器無法連線",
+      "stop": "關機失敗"
+    },
+    "checkBeforeRetry": "重試前請檢查伺服器電源。"
+  },
   "hostFolders": {
     "chooseFolderTitle": "選擇資料夾",
     "onHost": "位於 {{host}}",

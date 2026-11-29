@@ -8774,6 +8774,74 @@
     "headerMissing": "填写 {{header}} 后才能添加此服务器",
     "servers": "服务器"
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "空闲时关机",
+      "minutes": "不活动分钟数",
+      "warning": "在此计算机上打开 Orca 期间，它可以不经询问直接停止服务器。空闲的终端会话将被中断。这不会更改云服务提供商的关机计划。",
+      "reset": "重置计时器",
+      "unscheduled": "未计划空闲关机",
+      "deadline": "空闲关机计划于 {{time}}",
+      "interval": "不活动 {{minutes}} 分钟后"
+    },
+    "preset": "电源提供商",
+    "custom": "自定义命令",
+    "azure": {
+      "title": "Azure 虚拟机",
+      "help": "使用此计算机上的 Azure CLI。停止会取消分配虚拟机以停止计算费用；存储费用可能继续。",
+      "subscription": "订阅 ID 或名称",
+      "group": "资源组",
+      "name": "虚拟机名称"
+    },
+    "ai": {
+      "local": "打开本地工作区以使用智能体设置电源。",
+      "failed": "无法启动设置。重新打开电源设置并重试。",
+      "setup": "使用 AI 设置",
+      "apply": "使用智能体草稿",
+      "imported": "智能体草稿已填入。保存前请检查命令。",
+      "waiting": "正在等待智能体的草稿…",
+      "invalid": "该草稿尚不是一组有效的命令。",
+      "help": "您的默认智能体会在本地工作区中提出命令。只有您可以批准它们。"
+    },
+    "activity": {
+      "agents": "智能体和工作者：{{names}}",
+      "bots": "机器人：{{names}}",
+      "partial": "无法验证所有活动。",
+      "none": "当前活动：无。",
+      "terminals": "打开的终端：{{total}}",
+      "checking": "当前活动：正在检查"
+    },
+    "confirmWake": {
+      "title": "启动服务器？",
+      "description": "启动 {{name}} 以打开此工作区。",
+      "yes": "是",
+      "no": "否"
+    },
+    "phoneWakeDenied": "此手机无法启动此服务器。请从已配对的计算机启动。",
+    "confirmStop": {
+      "title": "关闭 {{name}}？",
+      "description": "关闭此服务器将中断其上每个工作区中正在运行的会话，包括其他用户的会话。",
+      "afterStart": "此服务器正在启动。启动完成后将立即关机。"
+    },
+    "stop": "停止",
+    "openStopped": "服务器已关闭或正在关机。",
+    "start": "启动",
+    "phase": {
+      "unknown": "电源状态未知",
+      "off": "已关机",
+      "on": "已开机",
+      "starting": "正在启动服务器…",
+      "waiting": "正在等待 Orca 服务器…",
+      "stopping": "正在关机…"
+    },
+    "failed": {
+      "status": "电源检查失败",
+      "start": "启动失败",
+      "readiness": "服务器不可达",
+      "stop": "关机失败"
+    },
+    "checkBeforeRetry": "重试前请检查服务器电源。"
+  },
   "chats": {
     "delete": {
       "title": "要删除此聊天吗？",

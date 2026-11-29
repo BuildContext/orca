@@ -8547,6 +8547,74 @@
     "headerMissing": "Rellena {{header}} para añadir este servidor.",
     "servers": "Servidores"
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Apagar cuando esté inactivo",
+      "minutes": "Minutos de inactividad",
+      "warning": "Mientras Orca esté abierto en este equipo, puede detener el servidor sin preguntar. Las sesiones de terminal inactivas se interrumpirán. Esto no cambia el programa de apagado de su proveedor en la nube.",
+      "reset": "Restablecer temporizador",
+      "unscheduled": "No hay apagado por inactividad programado",
+      "deadline": "Apagado por inactividad programado para las {{time}}",
+      "interval": "Tras {{minutes}} min de inactividad"
+    },
+    "preset": "Proveedor de energía",
+    "custom": "Comando personalizado",
+    "azure": {
+      "title": "VM de Azure",
+      "help": "Usa la CLI de Azure en este equipo. Al detener se desasigna la VM para detener los cargos de proceso; pueden continuar los cargos de almacenamiento.",
+      "subscription": "ID o nombre de la suscripción",
+      "group": "Grupo de recursos",
+      "name": "Nombre de la máquina virtual"
+    },
+    "ai": {
+      "local": "Abra un espacio de trabajo local para configurar la energía con un agente.",
+      "failed": "No se pudo iniciar la configuración. Vuelva a abrir los ajustes de energía e inténtelo de nuevo.",
+      "setup": "Configurar con IA",
+      "apply": "Usar borrador del agente",
+      "imported": "Borrador del agente completado. Revise los comandos antes de guardar.",
+      "waiting": "Esperando el borrador del agente…",
+      "invalid": "El borrador aún no es un conjunto válido de comandos.",
+      "help": "Su agente predeterminado propone comandos en un espacio de trabajo local. Solo usted puede aprobarlos."
+    },
+    "activity": {
+      "agents": "Agentes y trabajadores: {{names}}",
+      "bots": "Bots: {{names}}",
+      "partial": "No se pudo verificar toda la actividad.",
+      "none": "Actividad actual: ninguna.",
+      "terminals": "Terminales abiertos: {{total}}",
+      "checking": "Actividad actual: comprobando"
+    },
+    "confirmWake": {
+      "title": "¿Iniciar el servidor?",
+      "description": "Inicie {{name}} para abrir este espacio de trabajo.",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "phoneWakeDenied": "Este teléfono no puede iniciar este servidor. Inícielo desde el equipo vinculado.",
+    "confirmStop": {
+      "title": "¿Apagar {{name}}?",
+      "description": "Apagar este servidor interrumpe las sesiones en curso en todos los espacios de trabajo, incluidas las de otros usuarios.",
+      "afterStart": "Este servidor se está iniciando. Se apagará en cuanto termine el inicio."
+    },
+    "stop": "Detener",
+    "openStopped": "El servidor está apagado o apagándose.",
+    "start": "Iniciar",
+    "phase": {
+      "unknown": "Estado de energía desconocido",
+      "off": "Apagado",
+      "on": "Encendido",
+      "starting": "Iniciando servidor…",
+      "waiting": "Esperando al servidor de Orca…",
+      "stopping": "Apagando…"
+    },
+    "failed": {
+      "status": "Error en la comprobación de energía",
+      "start": "Error al iniciar",
+      "readiness": "Servidor no accesible",
+      "stop": "Error al apagar"
+    },
+    "checkBeforeRetry": "Compruebe la energía del servidor antes de reintentar."
+  },
   "hostFolders": {
     "chooseFolderTitle": "Elegir una carpeta",
     "onHost": "En {{host}}",

@@ -30755,6 +30755,121 @@
       "none": "Orca 找不到可新增的伺服器。不支援 SSE 伺服器、有自己的 OAuth 用戶端或工具篩選器的伺服器，以及從環境讀取的值（${VAR}）。"
     }
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "閒置時關機",
+      "minutes": "不活動分鐘數",
+      "warning": "在此電腦上開啟 Orca 期間，它可以不經詢問直接停止伺服器。閒置的終端機會話將被中斷。這不會更改雲端服務提供商的關機計劃。",
+      "reset": "重設計時器",
+      "unscheduled": "未計劃閒置關機",
+      "deadline": "閒置關機計劃於 {{time}}",
+      "interval": "不活動 {{minutes}} 分鐘後"
+    },
+    "preset": "電源提供商",
+    "custom": "自訂命令",
+    "azure": {
+      "title": "Azure 虛擬機器",
+      "help": "使用此電腦上的 Azure CLI。停止會取消配置虛擬機器以停止計算費用；儲存費用可能繼續。",
+      "subscription": "訂閱 ID 或名稱",
+      "group": "資源群組",
+      "name": "虛擬機器名稱"
+    },
+    "ai": {
+      "local": "開啟本地工作區以使用智能體設定電源。",
+      "failed": "無法啟動設定。重新開啟電源設定並重試。",
+      "setup": "使用 AI 設定",
+      "apply": "使用智能體草稿",
+      "imported": "智能體草稿已填入。儲存前請檢查命令。",
+      "waiting": "正在等待智能體的草稿…",
+      "invalid": "該草稿尚不是一組有效的命令。",
+      "help": "您的預設智能體會在本地工作區中提出命令。只有您可以批准它們。"
+    },
+    "activity": {
+      "agents": "智能體和工作者：{{names}}",
+      "bots": "機器人：{{names}}",
+      "partial": "無法驗證所有活動。",
+      "none": "目前活動：無。",
+      "terminals": "開啟的終端機：{{total}}",
+      "checking": "目前活動：正在檢查"
+    },
+    "confirmWake": {
+      "title": "啟動伺服器？",
+      "description": "啟動 {{name}} 以開啟此工作區。",
+      "yes": "是",
+      "no": "否"
+    },
+    "openStopped": "伺服器已關閉或正在關機。",
+    "failed": {
+      "start": "啟動失敗",
+      "readiness": "伺服器無法連線"
+    },
+    "startFailed": "無法啟動 {{name}}。請檢查其電源設定。",
+    "confirmStop": {
+      "title": "關閉 {{name}}？",
+      "description": "關閉此伺服器將中斷其上每個工作區中正在執行的會話，包括其他使用者的會話。",
+      "afterStart": "此伺服器正在啟動。啟動完成後將立即關機。"
+    },
+    "cancel": "取消",
+    "stop": "停止",
+    "allowed": "已允許",
+    "notAllowed": "不允許",
+    "trustTitle": "允許本地電源命令？",
+    "trustNotice": "這些命令在此電腦上執行，而不是在伺服器上。儲存後會立即執行狀態命令。",
+    "pairedServer": "已配對伺服器",
+    "fingerprint": "主機金鑰指紋",
+    "passEnv": "其他環境變數",
+    "autoWake": "開啟工作區時啟動",
+    "phoneWake": "從手機啟動",
+    "phoneStop": "從手機停止",
+    "back": "返回",
+    "saving": "正在儲存…",
+    "allowSave": "允許並儲存",
+    "previewChanged": "伺服器或其電源設定已更改。重新開啟電源設定以檢查目前配置。",
+    "configTitle": "電源設定",
+    "configDescription": "配置本地命令以檢查、啟動和停止 {{name}}。",
+    "configured": "電源命令已配置",
+    "checking": "正在檢查…",
+    "check": "檢查電源",
+    "rearm": "已配對的主機金鑰已更改。使用前請重新檢查並批准命令。",
+    "loading": "正在載入電源設定…",
+    "removeConfig": "刪除電源設定",
+    "close": "關閉",
+    "resolving": "正在解析命令…",
+    "review": "檢查並儲存…",
+    "statusCommand": "狀態命令",
+    "startCommand": "啟動命令",
+    "stopCommand": "停止命令",
+    "invalidArgument": "以雙引號開頭的參數必須是有效的 JSON 字串。",
+    "argumentHelp": "每行輸入一個參數，不使用 shell 引號。對於空參數、多行參數或以雙引號開頭的參數，請使用 JSON 字串。",
+    "statusOutput": "只印出一行：on、off、starting、stopping 或 unknown。",
+    "program": "程式",
+    "arguments": "參數",
+    "passEnvHelp": "僅輸入名稱，每行一個。命令將從此電腦繼承它們的值。",
+    "consentRequired": "電源命令需要批准",
+    "phase": {
+      "unknown": "電源狀態未知",
+      "off": "已關機",
+      "on": "已開機",
+      "starting": "正在啟動伺服器…",
+      "waiting": "正在等待 Orca 伺服器…",
+      "stopping": "正在關機…"
+    },
+    "failure": {
+      "notFound": "在此電腦上未找到已配置的程式。",
+      "exit": "本地電源命令失敗。請在電源設定中檢查其診斷資訊。",
+      "timeout": "電源操作逾時。請檢查伺服器的電源狀態。",
+      "output": "電源命令傳回了無效或過多的輸出。",
+      "stillOff": "提供商仍報告伺服器已關閉。",
+      "unreachable": "無法確認伺服器已就緒。請檢查網路連線。",
+      "contradicted": "提供商報告伺服器已關閉，但 Orca 卻收到了伺服器的回應。請檢查命令所針對的伺服器。"
+    },
+    "settingsMenu": "電源…",
+    "start": "啟動",
+    "shuttingDown": "正在關機",
+    "autoWakeHelp": "開啟工作區可能會啟動此伺服器並產生提供商費用。還原會話不會啟動它。",
+    "phoneWakeHelp": "允許與此桌面直接配對的手機啟動此伺服器。",
+    "phoneStopHelp": "允許該手機關閉此伺服器，這將中斷每個工作區中的會話。"
+  },
   "activityInbox": {
     "accessRequest": "{{name}} 要求存取權限",
     "accessContext": "存取要求 · {{source}}",
