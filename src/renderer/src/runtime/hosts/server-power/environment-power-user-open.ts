@@ -121,7 +121,12 @@ export function subscribeWorkspacePowerRelease(): () => void {
       held = null
       return
     }
-    if (isRuntimeHostPowerHeld(power.phase)) {
+    if (
+      isRuntimeHostPowerHeld(power.phase) ||
+      power.failure?.stage === 'start' ||
+      power.failure?.stage === 'readiness' ||
+      (power.phase === 'unknown' && power.failure)
+    ) {
       return
     }
     // Consume before touching the store: seeding publishes nested writes synchronously.

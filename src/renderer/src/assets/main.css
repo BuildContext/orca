@@ -2536,6 +2536,31 @@ html.native-shell .app-layout {
   animation: none;
 }
 
+.power-progress-dots {
+  display: inline-block;
+  font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .power-progress-dots {
+    animation: power-progress-dots 2s steps(1, end) infinite;
+  }
+  @keyframes power-progress-dots {
+    0% {
+      clip-path: inset(0 100% 0 0);
+    }
+    25% {
+      clip-path: inset(0 66.66% 0 0);
+    }
+    50% {
+      clip-path: inset(0 33.33% 0 0);
+    }
+    75% {
+      clip-path: inset(0);
+    }
+  }
+}
+
 /* The worker chip's running dot grid: an opacity-only wave (compositor), each cell delayed by its diagonal. */
 @keyframes worker-dock-dot-wave {
   0%,
