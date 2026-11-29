@@ -101,8 +101,12 @@ export const createWorktreeSlice: StateCreator<AppState, [], [], WorktreeSlice> 
   setRenamingWorktreeId: createSetRenamingWorktreeId(set, get),
   remountTerminalTabForRecovery: createRemountTerminalTabForRecovery(set, get),
   settleTerminalTabRecovery: createSettleTerminalTabRecovery(set, get),
-  setActiveWorktree: createSetActiveWorktree(set, get),
-  setActiveFolderWorkspace: createSetActiveFolderWorkspace(set, get),
+  setActiveWorktree: createSetActiveWorktree(set, get, () =>
+    runtimeStatusSubscriptionsFor(api).readStatuses()
+  ),
+  setActiveFolderWorkspace: createSetActiveFolderWorkspace(set, get, () =>
+    runtimeStatusSubscriptionsFor(api).readStatuses()
+  ),
   allWorktrees: createAllWorktrees(set, get),
   getKnownWorktreeById: createGetKnownWorktreeById(set, get),
   purgeWorktreeTerminalState: createPurgeWorktreeTerminalState(set, get),
