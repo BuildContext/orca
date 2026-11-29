@@ -3,6 +3,7 @@ import type { ExecutionHostId } from '../../../../src/shared/execution-host/exec
 import { HostKindIcon } from '../../components/icons/HostKindIcon'
 import { worktreeListRowStylesSheet } from './worktree-list-row-styles'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { ProgressLabel } from '../../components/feedback/ProgressLabel'
 
 /** The computer a row runs on, as the desktop's workspace pill: its icon, name, and its word while down. */
 export function HostContextPill({
@@ -29,7 +30,8 @@ export function HostContextPill({
       {/* Why separate Text: the name truncates first so the health word stays readable. */}
       {healthLabel ? (
         <Text style={[styles.childBadgeText, styles.hostHealthText]}>
-          {label ? `· ${healthLabel}` : healthLabel}
+          {label ? '· ' : ''}
+          {healthLabel.endsWith('…') ? <ProgressLabel label={healthLabel} /> : healthLabel}
         </Text>
       ) : null}
     </View>

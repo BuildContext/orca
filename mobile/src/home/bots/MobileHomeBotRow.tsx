@@ -78,6 +78,7 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
           ? [row.hostLabel, limitText ?? row.preview].filter(Boolean).join(' · ')
           : (limitText ?? row.preview)
       }
+      progressPreview={row.offline && row.preview.endsWith('…')}
       asking={limitText === null && row.kind === 'bot' && row.asking}
       age={row.age}
       dimmed={row.offline === true || (row.kind === 'bot' && row.bot.paused)}

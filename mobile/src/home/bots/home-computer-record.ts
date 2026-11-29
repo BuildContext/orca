@@ -4,12 +4,16 @@ import type { BotGroup } from '../../../../src/shared/bots/bot-group'
 import type { KeptComputerAnswer, KeptComputerBots } from '../../bots/kept-computer-bots'
 import { hostBotsKey } from '../../bots/host-bots-read'
 import type { HomeComputerBots } from './home-bots-query'
+import type { RuntimeHostPowerPhase } from '../../../../src/shared/remote-runtime/host-status/runtime-host-power'
 
 /** How Home holds a computer's answer: read on this connection, kept while it may answer again, or
  *  kept while it (or the route to it) is down. */
 export type HomeComputerMode = 'live' | 'pending' | 'offline'
 
-export type HomeComputerEntry = KeptComputerAnswer & { mode: HomeComputerMode }
+export type HomeComputerEntry = KeptComputerAnswer & {
+  mode: HomeComputerMode
+  powerPhase?: RuntimeHostPowerPhase
+}
 
 const succeeded = (entry: Pick<KeptComputerAnswer, 'answer'>): boolean =>
   entry.answer.kind === 'bots' || entry.answer.kind === 'no-capability'
@@ -40,7 +44,11 @@ export function foldComputerRead(
       entries.push({ ...fresh, mode: 'live' })
     } else if (last) {
       answers.push(last)
-      entries.push({ ...last, mode: entry.answer.kind === 'unreachable' ? 'offline' : 'pending' })
+      entries.push(
+        entry.answer.kind === 'unreachable'
+          ? { ...last, mode: 'offline', powerPhase: entry.answer.powerPhase }
+          : { ...last, mode: 'pending' }
+      )
     } else {
       // Nothing to keep: the entry still says this computer can't be reached or read.
       entries.push({ ...entry, readAt: read.readAt, mode: 'live' })

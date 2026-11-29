@@ -14,6 +14,8 @@ import {
   serverHostHealthLabel
 } from '../worktree/execution-hosts/server-host-health'
 import { getHostHealthBadgeLabel } from '../worktree/execution-hosts/worktree-host-health'
+import { serverPowerLabel } from '../worktree/execution-hosts/server-host-power'
+import { isRuntimeHostPowerHeld } from '../../../src/shared/remote-runtime/host-status/runtime-host-power'
 import type { ListedBot } from './host-bots-operations'
 import type { Translate } from '../i18n/mobile-i18n'
 
@@ -84,6 +86,9 @@ export type HostBotListing =
 /** A down server's word, as its workspace pill says it; a computer that's simply away is "Offline",
  *  the one word bots use for it everywhere. */
 export function serverHostDownWord(host: MobileRelayHost, t: Translate): string | undefined {
+  if (host.power && (isRuntimeHostPowerHeld(host.power.phase) || host.power.failed)) {
+    return serverPowerLabel(host.power, t)
+  }
   const health = serverHostHealth(host)
   const word =
     serverHostHealthLabel(host) ??

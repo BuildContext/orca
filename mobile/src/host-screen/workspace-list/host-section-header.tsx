@@ -122,8 +122,8 @@ export function ServerPowerHeader(props: {
         )}
         <HostContextPill
           hostId={host.hostId}
-          label={serverPowerLabel(host.power, t)}
-          healthLabel={undefined}
+          label={undefined}
+          healthLabel={serverPowerLabel(host.power, t)}
         />
       </View>
       {canStartServer(host.power) && (
