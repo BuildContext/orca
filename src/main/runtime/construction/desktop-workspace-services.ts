@@ -19,12 +19,22 @@ import {
   desktopEnvironmentPowerService,
   disposeEnvironmentPower
 } from '../../ipc/runtime-environments/server-power/runtime-environment-power-ports'
+import { inspectEnvironmentPowerStop } from '../../ipc/runtime-environments/server-power/runtime-environment-stop-activity'
 
 import { setPairedServerContactListener } from '../../ipc/runtime-environments/status/runtime-environment-contact-loss'
 import { isPairedServerContactLost } from '../../ipc/runtime-environments/connections/paired-server-recovery'
 
-export function installDesktopEnvironmentPower(): () => void {
-  registerEnvironmentPowerService(desktopEnvironmentPowerService)
+export function installDesktopEnvironmentPower(runtime: OrcaRuntimeService): () => void {
+  registerEnvironmentPowerService({
+    ...desktopEnvironmentPowerService,
+    inspectStop: (id, source) =>
+      inspectEnvironmentPowerStop(
+        id,
+        source,
+        (environmentId, revision) =>
+          runtime.pairedServerRows?.activityRows(environmentId, revision) ?? null
+      )
+  })
   setPairedServerContactListener((id, reached) => {
     const controller = desktopEnvironmentPowerService.controller(id)
     if (controller && (reached || isPairedServerContactLost(id))) {

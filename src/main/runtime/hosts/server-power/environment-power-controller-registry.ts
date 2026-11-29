@@ -1,6 +1,8 @@
 import type { EnvironmentPowerController } from './environment-power-controller'
 import type { RuntimeHostPower } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
 import type { EnvironmentPowerOpening } from '../../../../shared/remote-runtime/environment-power/environment-power-contract'
+import type { EnvironmentPowerStopInspection } from '../../../../shared/remote-runtime/environment-power/environment-power-stop-inspection'
+import type { DesktopPowerActionTrigger } from '../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
 
 export type EnvironmentPowerSource = 'desktop' | 'cli' | 'phone'
 
@@ -11,6 +13,10 @@ export type EnvironmentPowerService = {
     listedPairing?: { createdAt: number; pairingRevision: number; pairingPublicKeyB64: string }
   ): { wake: boolean; stop: boolean } | undefined
   check(id: string, source: EnvironmentPowerSource): Promise<RuntimeHostPower | null>
+  inspectStop(
+    id: string,
+    source: EnvironmentPowerSource | DesktopPowerActionTrigger
+  ): Promise<EnvironmentPowerStopInspection>
   wake(
     id: string,
     intent: 'open' | 'start',

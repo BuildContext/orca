@@ -18,12 +18,11 @@ import {
 } from '../../mobile-desktop-relay/mobile-relay-host-descriptions'
 import type { ServerWorktreeRows } from '../../mobile-desktop-relay/mobile-relay-host-catalog'
 import {
-  SERVER_WORKTREE_LIMIT,
   WorktreePsReplySchema,
   stampServerWorktreeRows
 } from '../../mobile-desktop-relay/server-worktree-fetch'
 import type { PairedServerCatalog } from '../../../../shared/sidebar-list/catalog/sidebar-project-catalog'
-import { fetchPairedServerCatalog } from '../../../../shared/sidebar-list/catalog/paired-server-catalog'
+import { readPairedServerRows } from './paired-server-rows-read'
 
 // Owner-approved fallback for changes a server announces no event for (status-only, older servers).
 export const FALLBACK_REFRESH_MS = 30_000
@@ -250,6 +249,13 @@ export class PairedServerRowsProducer implements ServerWorktreeRows {
     return entry.refreshing
   }
 
+  activityRows(environmentId: string, pairingRevision: number) {
+    const entry = this.servers.get(environmentId)
+    return entry?.rows && entry.identity.pairingRevision === pairingRevision
+      ? { rows: entry.rows, current: entry.inContact && entry.confirmed }
+      : null
+  }
+
   /** The server's raw rows as last fetched under this pairing; null when none were. */
   rows(environmentId: string, fence: string): readonly MobileRelayServerWorktreeRow[] | null {
     const entry = this.servers.get(environmentId)
@@ -288,23 +294,10 @@ export class PairedServerRowsProducer implements ServerWorktreeRows {
 
   private async fetch(hosts: MobileDesktopRelayHosts, entry: ServerEntry): Promise<void> {
     const { contactGeneration } = entry
-    const call = async (method: string, params?: unknown) =>
-      hosts.call({ environmentId: entry.environmentId }, method, params, {
-        // Readers consume cached rows, so use the normal transport deadline to accept slow answers while bounding hung calls.
-        expected: entry.identity
-      })
     // Only on contact, ready, a replay or reposChanged, which every catalog write announces.
     const readCatalog = entry.catalogStale
     entry.catalogStale = false
-    const [response, catalog] = await Promise.all([
-      call('worktree.ps', {
-        limit: SERVER_WORKTREE_LIMIT,
-        supportsWorktreeVisibilitySourceDefaults: true
-      }).catch(() => null), // An unreachable server keeps its last rows.
-      readCatalog
-        ? fetchPairedServerCatalog(entry.environmentId, call, entry.catalog).catch(() => null)
-        : null
-    ])
+    const [response, catalog] = await readPairedServerRows(hosts, entry, readCatalog)
     // Discard replies from pairings replaced or removed while fetching.
     if (this.servers.get(entry.environmentId) !== entry) {
       return

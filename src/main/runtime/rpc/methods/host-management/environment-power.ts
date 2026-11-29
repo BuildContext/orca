@@ -26,9 +26,13 @@ export const ENVIRONMENT_POWER_METHODS = [
     name: ENVIRONMENT_POWER_STOP_METHOD,
     permission: 'workspace',
     params: EnvironmentPowerStopParams,
-    handler: async ({ environment, waitMs }, context) => {
+    handler: async (params, context) => {
+      const { environment } = params
       const { service, source } = authorizeEnvironmentPower(context, environment, 'stop')
-      const power = await service.stop(environment, source, waitMs)
+      if ('inspectOnly' in params) {
+        return service.inspectStop(environment, source)
+      }
+      const power = await service.stop(environment, source, params.waitMs)
       if (power.phase !== 'stopping' && power.phase !== 'off') {
         throw new RemoteRuntimeClientError(
           'runtime_error',

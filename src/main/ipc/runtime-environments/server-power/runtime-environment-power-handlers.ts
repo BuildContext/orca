@@ -1,6 +1,7 @@
 import { ipcMain, type IpcMainInvokeEvent, type WebFrameMain } from 'electron'
 import { z } from 'zod'
 import { EnvironmentPowerConfigSchema } from '../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
+import { getEnvironmentPowerService } from '../../../runtime/hosts/server-power/environment-power-controller-registry'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { isTrustedUIRenderer } from '../../ui'
 import { createEnvironmentPowerConfigEditor } from './runtime-environment-power-config'
@@ -61,6 +62,16 @@ export function registerRuntimeEnvironmentPowerHandlers(
       const power = await checkEnvironmentPower(environmentId, 'settings')
       const localDetail = getEnvironmentPowerLocalDetail(environmentId)
       return { power, ...(localDetail === undefined ? {} : { localDetail }) }
+    })
+  )
+  ipc.handle(
+    'runtimeEnvironments:inspectPowerStop',
+    desktopOnly(action, ({ environmentId, trigger }) => {
+      const service = getEnvironmentPowerService()
+      if (!service) {
+        throw new Error('Server power is unavailable.')
+      }
+      return service.inspectStop(environmentId, trigger)
     })
   )
   ipc.handle(
