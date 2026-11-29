@@ -41,6 +41,7 @@ const relayHostSchema = z.looseObject({
   unavailableOnDesktop: optionalFlag,
   installationId: z.string().optional().catch(undefined),
   rowChanges: optionalFlag,
+  managedOverSsh: optionalFlag,
   power: z
     .object({
       phase: z.enum(['unknown', 'on', 'off', 'starting', 'waiting-for-server', 'stopping']),
