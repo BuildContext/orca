@@ -31113,6 +31113,121 @@
       "none": "Orca hat keinen Server gefunden, den es hinzufügen kann. SSE-Server, Server mit eigenem OAuth-Client oder Tool-Filtern sowie aus der Umgebung gelesene Werte (${VAR}) werden nicht unterstützt."
     }
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Bei Inaktivität herunterfahren",
+      "minutes": "Minuten der Inaktivität",
+      "warning": "Solange Orca auf diesem Computer geöffnet ist, kann der Server ohne Rückfrage gestoppt werden. Inaktive Terminalsitzungen werden unterbrochen. Der Abschaltzeitplan Ihres Cloud-Anbieters ändert sich dadurch nicht.",
+      "reset": "Timer zurücksetzen",
+      "unscheduled": "Kein Herunterfahren bei Inaktivität geplant",
+      "deadline": "Herunterfahren bei Inaktivität geplant für {{time}}",
+      "interval": "Nach {{minutes}} Min. Inaktivität"
+    },
+    "preset": "Power-Anbieter",
+    "custom": "Benutzerdefinierter Befehl",
+    "azure": {
+      "title": "Azure-VM",
+      "help": "Verwendet die Azure CLI auf diesem Computer. Beim Stoppen wird die VM freigegeben, sodass keine Compute-Gebühren mehr anfallen; Speichergebühren können weiterhin anfallen.",
+      "subscription": "Abonnement-ID oder -name",
+      "group": "Ressourcengruppe",
+      "name": "Name der virtuellen Maschine"
+    },
+    "ai": {
+      "local": "Öffnen Sie einen lokalen Arbeitsbereich, um die Stromversorgung mit einem Agenten einzurichten.",
+      "failed": "Einrichtung konnte nicht gestartet werden. Öffnen Sie die Power-Einstellungen erneut und versuchen Sie es noch einmal.",
+      "setup": "Mit KI einrichten",
+      "apply": "Agentenentwurf verwenden",
+      "imported": "Agentenentwurf eingefüllt. Prüfen Sie die Befehle vor dem Speichern.",
+      "waiting": "Warten auf den Entwurf des Agenten…",
+      "invalid": "Der Entwurf ist noch kein gültiger Befehlssatz.",
+      "help": "Ihr Standard-Agent schlägt Befehle in einem lokalen Arbeitsbereich vor. Nur Sie können sie genehmigen."
+    },
+    "activity": {
+      "agents": "Agenten und Worker: {{names}}",
+      "bots": "Bots: {{names}}",
+      "partial": "Nicht alle Aktivitäten konnten überprüft werden.",
+      "none": "Aktuelle Aktivität: keine.",
+      "terminals": "Offene Terminals: {{total}}",
+      "checking": "Aktuelle Aktivität: wird geprüft"
+    },
+    "confirmWake": {
+      "title": "Server starten?",
+      "description": "{{name}} starten, um diesen Arbeitsbereich zu öffnen.",
+      "yes": "Ja",
+      "no": "Nein"
+    },
+    "openStopped": "Der Server ist aus oder fährt herunter.",
+    "failed": {
+      "start": "Start fehlgeschlagen",
+      "readiness": "Server nicht erreichbar"
+    },
+    "startFailed": "{{name}} konnte nicht gestartet werden. Prüfen Sie die Power-Einstellungen.",
+    "confirmStop": {
+      "title": "{{name}} herunterfahren?",
+      "description": "Das Herunterfahren dieses Servers unterbricht laufende Sitzungen in jedem Arbeitsbereich darauf, auch Sitzungen anderer Benutzer.",
+      "afterStart": "Dieser Server startet gerade. Er fährt herunter, sobald der Start abgeschlossen ist."
+    },
+    "cancel": "Abbrechen",
+    "stop": "Stoppen",
+    "allowed": "Erlaubt",
+    "notAllowed": "Nicht erlaubt",
+    "trustTitle": "Lokale Power-Befehle erlauben?",
+    "trustNotice": "Diese Befehle laufen auf diesem Computer, nicht auf dem Server. Beim Speichern wird der Statusbefehl sofort ausgeführt.",
+    "pairedServer": "Gekoppelter Server",
+    "fingerprint": "Hostschlüssel-Fingerabdruck",
+    "passEnv": "Zusätzliche Umgebungsvariablen",
+    "autoWake": "Beim Öffnen eines Arbeitsbereichs starten",
+    "phoneWake": "Vom Telefon starten",
+    "phoneStop": "Vom Telefon stoppen",
+    "back": "Zurück",
+    "saving": "Speichern…",
+    "allowSave": "Erlauben und speichern",
+    "previewChanged": "Der Server oder seine Power-Einstellungen haben sich geändert. Öffnen Sie die Power-Einstellungen erneut, um die aktuelle Konfiguration zu prüfen.",
+    "configTitle": "Power-Einstellungen",
+    "configDescription": "Lokale Befehle zum Prüfen, Starten und Stoppen von {{name}} konfigurieren.",
+    "configured": "Power-Befehle konfiguriert",
+    "checking": "Prüfen…",
+    "check": "Power prüfen",
+    "rearm": "Der gekoppelte Hostschlüssel hat sich geändert. Prüfen und genehmigen Sie die Befehle erneut, bevor Sie sie verwenden.",
+    "loading": "Power-Einstellungen werden geladen…",
+    "removeConfig": "Power-Einstellungen entfernen",
+    "close": "Schließen",
+    "resolving": "Befehle werden aufgelöst…",
+    "review": "Prüfen und speichern…",
+    "statusCommand": "Statusbefehl",
+    "startCommand": "Startbefehl",
+    "stopCommand": "Stoppbefehl",
+    "invalidArgument": "Ein Argument, das mit einem doppelten Anführungszeichen beginnt, muss eine gültige JSON-Zeichenkette sein.",
+    "argumentHelp": "Geben Sie ein Argument pro Zeile ein, ohne Shell-Quoting. Verwenden Sie eine JSON-Zeichenkette für ein leeres oder mehrzeiliges Argument oder eines, das mit einem doppelten Anführungszeichen beginnt.",
+    "statusOutput": "Geben Sie genau eine Zeile aus: on, off, starting, stopping oder unknown.",
+    "program": "Programm",
+    "arguments": "Argumente",
+    "passEnvHelp": "Geben Sie nur Namen ein, einen pro Zeile. Die Befehle übernehmen ihre Werte von diesem Computer.",
+    "consentRequired": "Power-Befehle brauchen Genehmigung",
+    "phase": {
+      "unknown": "Power-Status unbekannt",
+      "off": "Ausgeschaltet",
+      "on": "Eingeschaltet",
+      "starting": "Server startet…",
+      "waiting": "Warten auf Orca-Server…",
+      "stopping": "Fährt herunter…"
+    },
+    "failure": {
+      "notFound": "Das konfigurierte Programm wurde auf diesem Computer nicht gefunden.",
+      "exit": "Der lokale Power-Befehl ist fehlgeschlagen. Prüfen Sie seine Diagnose in den Power-Einstellungen.",
+      "timeout": "Zeitüberschreitung bei der Power-Operation. Prüfen Sie den Power-Status des Servers.",
+      "output": "Der Power-Befehl lieferte ungültige oder zu umfangreiche Ausgabe.",
+      "stillOff": "Der Anbieter meldet weiterhin, dass der Server aus ist.",
+      "unreachable": "Die Bereitschaft des Servers konnte nicht bestätigt werden. Prüfen Sie die Netzwerkverbindung.",
+      "contradicted": "Orca hat vom Server gehört, während der Anbieter meldete, er sei aus. Prüfen Sie, auf welchen Server die Befehle zeigen."
+    },
+    "settingsMenu": "Power…",
+    "start": "Starten",
+    "shuttingDown": "Fährt herunter",
+    "autoWakeHelp": "Das Öffnen eines Arbeitsbereichs kann diesen Server starten und Anbietergebühren verursachen. Das Wiederherstellen einer Sitzung startet ihn nicht.",
+    "phoneWakeHelp": "Erlauben Sie einem direkt mit diesem Desktop gekoppelten Telefon, diesen Server zu starten.",
+    "phoneStopHelp": "Erlauben Sie diesem Telefon, diesen Server herunterzufahren und dabei Sitzungen in jedem Arbeitsbereich zu unterbrechen."
+  },
   "activityInbox": {
     "accessRequest": "{{name}} hat Zugriff angefordert",
     "accessContext": "Zugriffsanfrage · {{source}}",

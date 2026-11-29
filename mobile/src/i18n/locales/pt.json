@@ -8522,6 +8522,74 @@
     "servers": "Servidores",
     "unreadable": "O login ou a chave salvos não podem ser abertos. Entre novamente."
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Desligar quando inativo",
+      "minutes": "Minutos de inatividade",
+      "warning": "Enquanto o Orca estiver aberto neste computador, ele pode parar o servidor sem perguntar. As sessões de terminal inativas serão interrompidas. Isso não altera o cronograma de desligamento do seu provedor de nuvem.",
+      "reset": "Redefinir temporizador",
+      "unscheduled": "Nenhum desligamento por inatividade programado",
+      "deadline": "Desligamento por inatividade programado para {{time}}",
+      "interval": "Após {{minutes}} min de inatividade"
+    },
+    "preset": "Provedor de energia",
+    "custom": "Comando personalizado",
+    "azure": {
+      "title": "VM do Azure",
+      "help": "Usa a CLI do Azure neste computador. Parar desaloca a VM para interromper cobranças de computação; cobranças de armazenamento podem continuar.",
+      "subscription": "ID ou nome da assinatura",
+      "group": "Grupo de recursos",
+      "name": "Nome da máquina virtual"
+    },
+    "ai": {
+      "local": "Abra um workspace local para configurar a energia com um agente.",
+      "failed": "Não foi possível iniciar a configuração. Reabra as configurações de energia e tente novamente.",
+      "setup": "Configurar com IA",
+      "apply": "Usar rascunho do agente",
+      "imported": "Rascunho do agente preenchido. Revise os comandos antes de salvar.",
+      "waiting": "Aguardando o rascunho do agente…",
+      "invalid": "O rascunho ainda não é um conjunto válido de comandos.",
+      "help": "Seu agente padrão propõe comandos em um workspace local. Somente você pode aprová-los."
+    },
+    "activity": {
+      "agents": "Agentes e workers: {{names}}",
+      "bots": "Bots: {{names}}",
+      "partial": "Não foi possível verificar toda a atividade.",
+      "none": "Atividade atual: nenhuma.",
+      "terminals": "Terminais abertos: {{total}}",
+      "checking": "Atividade atual: verificando"
+    },
+    "confirmWake": {
+      "title": "Iniciar o servidor?",
+      "description": "Inicie {{name}} para abrir este workspace.",
+      "yes": "Sim",
+      "no": "Não"
+    },
+    "phoneWakeDenied": "Este telefone não pode iniciar este servidor. Inicie-o pelo computador pareado.",
+    "confirmStop": {
+      "title": "Desligar {{name}}?",
+      "description": "Desligar este servidor interrompe sessões em execução em todos os workspaces nele, incluindo sessões de outros usuários.",
+      "afterStart": "Este servidor está iniciando. Ele será desligado assim que a inicialização terminar."
+    },
+    "stop": "Parar",
+    "openStopped": "O servidor está desligado ou desligando.",
+    "start": "Iniciar",
+    "phase": {
+      "unknown": "Estado de energia desconhecido",
+      "off": "Desligado",
+      "on": "Ligado",
+      "starting": "Iniciando servidor…",
+      "waiting": "Aguardando o servidor do Orca…",
+      "stopping": "Desligando…"
+    },
+    "failed": {
+      "status": "Falha na verificação de energia",
+      "start": "Falha ao iniciar",
+      "readiness": "Servidor inacessível",
+      "stop": "Falha ao desligar"
+    },
+    "checkBeforeRetry": "Verifique a energia do servidor antes de tentar novamente."
+  },
   "hostFolders": {
     "chooseFolderTitle": "Escolher uma pasta",
     "onHost": "Em {{host}}",

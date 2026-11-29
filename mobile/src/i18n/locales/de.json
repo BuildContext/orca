@@ -8340,6 +8340,74 @@
     "servers": "Server",
     "unreadable": "Gespeicherte Anmeldung oder Schlüssel lässt sich nicht öffnen. Erneut anmelden."
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Bei Inaktivität herunterfahren",
+      "minutes": "Minuten der Inaktivität",
+      "warning": "Solange Orca auf diesem Computer geöffnet ist, kann der Server ohne Rückfrage gestoppt werden. Inaktive Terminalsitzungen werden unterbrochen. Der Abschaltzeitplan Ihres Cloud-Anbieters ändert sich dadurch nicht.",
+      "reset": "Timer zurücksetzen",
+      "unscheduled": "Kein Herunterfahren bei Inaktivität geplant",
+      "deadline": "Herunterfahren bei Inaktivität geplant für {{time}}",
+      "interval": "Nach {{minutes}} Min. Inaktivität"
+    },
+    "preset": "Power-Anbieter",
+    "custom": "Benutzerdefinierter Befehl",
+    "azure": {
+      "title": "Azure-VM",
+      "help": "Verwendet die Azure CLI auf diesem Computer. Beim Stoppen wird die VM freigegeben, sodass keine Compute-Gebühren mehr anfallen; Speichergebühren können weiterhin anfallen.",
+      "subscription": "Abonnement-ID oder -name",
+      "group": "Ressourcengruppe",
+      "name": "Name der virtuellen Maschine"
+    },
+    "ai": {
+      "local": "Öffnen Sie einen lokalen Arbeitsbereich, um die Stromversorgung mit einem Agenten einzurichten.",
+      "failed": "Einrichtung konnte nicht gestartet werden. Öffnen Sie die Power-Einstellungen erneut und versuchen Sie es noch einmal.",
+      "setup": "Mit KI einrichten",
+      "apply": "Agentenentwurf verwenden",
+      "imported": "Agentenentwurf eingefüllt. Prüfen Sie die Befehle vor dem Speichern.",
+      "waiting": "Warten auf den Entwurf des Agenten…",
+      "invalid": "Der Entwurf ist noch kein gültiger Befehlssatz.",
+      "help": "Ihr Standard-Agent schlägt Befehle in einem lokalen Arbeitsbereich vor. Nur Sie können sie genehmigen."
+    },
+    "activity": {
+      "agents": "Agenten und Worker: {{names}}",
+      "bots": "Bots: {{names}}",
+      "partial": "Nicht alle Aktivitäten konnten überprüft werden.",
+      "none": "Aktuelle Aktivität: keine.",
+      "terminals": "Offene Terminals: {{total}}",
+      "checking": "Aktuelle Aktivität: wird geprüft"
+    },
+    "confirmWake": {
+      "title": "Server starten?",
+      "description": "{{name}} starten, um diesen Arbeitsbereich zu öffnen.",
+      "yes": "Ja",
+      "no": "Nein"
+    },
+    "phoneWakeDenied": "Dieses Telefon kann diesen Server nicht starten. Starten Sie ihn vom gekoppelten Computer aus.",
+    "confirmStop": {
+      "title": "{{name}} herunterfahren?",
+      "description": "Das Herunterfahren dieses Servers unterbricht laufende Sitzungen in jedem Arbeitsbereich darauf, auch Sitzungen anderer Benutzer.",
+      "afterStart": "Dieser Server startet gerade. Er fährt herunter, sobald der Start abgeschlossen ist."
+    },
+    "stop": "Stoppen",
+    "openStopped": "Der Server ist aus oder fährt herunter.",
+    "start": "Starten",
+    "phase": {
+      "unknown": "Power-Status unbekannt",
+      "off": "Ausgeschaltet",
+      "on": "Eingeschaltet",
+      "starting": "Server startet…",
+      "waiting": "Warten auf Orca-Server…",
+      "stopping": "Fährt herunter…"
+    },
+    "failed": {
+      "status": "Power-Prüfung fehlgeschlagen",
+      "start": "Start fehlgeschlagen",
+      "readiness": "Server nicht erreichbar",
+      "stop": "Herunterfahren fehlgeschlagen"
+    },
+    "checkBeforeRetry": "Prüfen Sie die Power des Servers, bevor Sie es erneut versuchen."
+  },
   "hostFolders": {
     "chooseFolderTitle": "Ordner auswählen",
     "onHost": "Auf {{host}}",

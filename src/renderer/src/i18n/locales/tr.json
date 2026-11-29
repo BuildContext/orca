@@ -31405,6 +31405,121 @@
       "none": "Orca ekleyebileceği bir sunucu bulamadı. SSE sunucuları, kendi OAuth istemcisi veya araç filtreleri olan sunucular ve ortamdan okunan değerler (${VAR}) desteklenmez."
     }
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Boştayken kapat",
+      "minutes": "Hareketsizlik süresi (dakika)",
+      "warning": "Orca bu bilgisayarda açıkken sunucuyu sormadan durdurabilir. Boştaki terminal oturumları kesintiye uğrar. Bu, bulut sağlayıcınızın kapatma zamanlamasını değiştirmez.",
+      "reset": "Zamanlayıcıyı sıfırla",
+      "unscheduled": "Planlanmış boşta kapatma yok",
+      "deadline": "Boşta kapatma {{time}} için planlandı",
+      "interval": "{{minutes}} dk hareketsizlikten sonra"
+    },
+    "preset": "Güç sağlayıcı",
+    "custom": "Özel komut",
+    "azure": {
+      "title": "Azure VM",
+      "help": "Bu bilgisayardaki Azure CLI'sini kullanır. Durdurma, işlem ücretlerini durdurmak için VM'yi serbest bırakır; depolama ücretleri devam edebilir.",
+      "subscription": "Abonelik kimliği veya adı",
+      "group": "Kaynak grubu",
+      "name": "Sanal makine adı"
+    },
+    "ai": {
+      "local": "Gücü bir aracıyla ayarlamak için yerel bir çalışma alanı açın.",
+      "failed": "Kurulum başlatılamadı. Güç ayarlarını yeniden açıp tekrar deneyin.",
+      "setup": "Yapay zeka ile kur",
+      "apply": "Aracı taslağını kullan",
+      "imported": "Aracı taslağı dolduruldu. Kaydetmeden önce komutları gözden geçirin.",
+      "waiting": "Aracının taslağı bekleniyor…",
+      "invalid": "Taslak henüz geçerli bir komut kümesi değil.",
+      "help": "Varsayılan aracınız yerel bir çalışma alanında komutlar önerir. Bunları yalnızca siz onaylayabilirsiniz."
+    },
+    "activity": {
+      "agents": "Aracılar ve çalışanlar: {{names}}",
+      "bots": "Botlar: {{names}}",
+      "partial": "Tüm etkinlik doğrulanamadı.",
+      "none": "Mevcut etkinlik: yok.",
+      "terminals": "Açık terminaller: {{total}}",
+      "checking": "Mevcut etkinlik: kontrol ediliyor"
+    },
+    "confirmWake": {
+      "title": "Sunucu başlatılsın mı?",
+      "description": "Bu çalışma alanını açmak için {{name}} sunucusunu başlatın.",
+      "yes": "Evet",
+      "no": "Hayır"
+    },
+    "openStopped": "Sunucu kapalı veya kapanıyor.",
+    "failed": {
+      "start": "Başlatma başarısız",
+      "readiness": "Sunucuya ulaşılamıyor"
+    },
+    "startFailed": "{{name}} başlatılamadı. Güç ayarlarını kontrol edin.",
+    "confirmStop": {
+      "title": "{{name}} kapatılsın mı?",
+      "description": "Bu sunucunun kapatılması, diğer kullanıcıların oturumları da dahil olmak üzere üzerindeki her çalışma alanındaki çalışan oturumları kesintiye uğratır.",
+      "afterStart": "Bu sunucu başlatılıyor. Başlatma biter bitmez kapanacak."
+    },
+    "cancel": "İptal",
+    "stop": "Durdur",
+    "allowed": "İzin verildi",
+    "notAllowed": "İzin verilmedi",
+    "trustTitle": "Yerel güç komutlarına izin verilsin mi?",
+    "trustNotice": "Bu komutlar sunucuda değil, bu bilgisayarda çalışır. Kaydetme, durum komutunu hemen çalıştırır.",
+    "pairedServer": "Eşleştirilmiş sunucu",
+    "fingerprint": "Ana bilgisayar anahtarı parmak izi",
+    "passEnv": "Ek ortam değişkenleri",
+    "autoWake": "Çalışma alanı açılırken başlat",
+    "phoneWake": "Telefondan başlat",
+    "phoneStop": "Telefondan durdur",
+    "back": "Geri",
+    "saving": "Kaydediliyor…",
+    "allowSave": "İzin ver ve kaydet",
+    "previewChanged": "Sunucu veya güç ayarları değişti. Geçerli yapılandırmayı gözden geçirmek için güç ayarlarını yeniden açın.",
+    "configTitle": "Güç ayarları",
+    "configDescription": "{{name}} sunucusunu kontrol etmek, başlatmak ve durdurmak için yerel komutları yapılandırın.",
+    "configured": "Güç komutları yapılandırıldı",
+    "checking": "Kontrol ediliyor…",
+    "check": "Gücü kontrol et",
+    "rearm": "Eşleştirilmiş ana bilgisayar anahtarı değişti. Kullanmadan önce komutları gözden geçirip tekrar onaylayın.",
+    "loading": "Güç ayarları yükleniyor…",
+    "removeConfig": "Güç ayarlarını kaldır",
+    "close": "Kapat",
+    "resolving": "Komutlar çözümleniyor…",
+    "review": "Gözden geçir ve kaydet…",
+    "statusCommand": "Durum komutu",
+    "startCommand": "Başlatma komutu",
+    "stopCommand": "Durdurma komutu",
+    "invalidArgument": "Çift tırnakla başlayan bir argüman geçerli bir JSON dizesi olmalıdır.",
+    "argumentHelp": "Kabuk tırnakları olmadan her satıra bir argüman girin. Boş veya çok satırlı bir argüman ya da çift tırnakla başlayan bir argüman için JSON dizesi kullanın.",
+    "statusOutput": "Tam olarak bir satır yazdırın: on, off, starting, stopping veya unknown.",
+    "program": "Program",
+    "arguments": "Argümanlar",
+    "passEnvHelp": "Yalnızca adları, her satıra bir tane girin. Komutlar değerlerini bu bilgisayardan devralır.",
+    "consentRequired": "Güç komutları onay gerektiriyor",
+    "phase": {
+      "unknown": "Güç durumu bilinmiyor",
+      "off": "Kapalı",
+      "on": "Açık",
+      "starting": "Sunucu başlatılıyor…",
+      "waiting": "Orca sunucusu bekleniyor…",
+      "stopping": "Kapatılıyor…"
+    },
+    "failure": {
+      "notFound": "Yapılandırılan program bu bilgisayarda bulunamadı.",
+      "exit": "Yerel güç komutu başarısız oldu. Tanılamasını Güç ayarlarında kontrol edin.",
+      "timeout": "Güç işlemi zaman aşımına uğradı. Sunucunun güç durumunu kontrol edin.",
+      "output": "Güç komutu geçersiz veya aşırı çıktı döndürdü.",
+      "stillOff": "Sağlayıcı sunucunun hâlâ kapalı olduğunu bildiriyor.",
+      "unreachable": "Sunucunun hazır olduğu doğrulanamadı. Ağ bağlantısını kontrol edin.",
+      "contradicted": "Sağlayıcı sunucunun kapalı olduğunu bildirirken Orca sunucudan yanıt aldı. Komutların hangi sunucuyu hedeflediğini kontrol edin."
+    },
+    "settingsMenu": "Güç…",
+    "start": "Başlat",
+    "shuttingDown": "Kapatılıyor",
+    "autoWakeHelp": "Bir çalışma alanı açmak bu sunucuyu başlatabilir ve sağlayıcı ücretlerine neden olabilir. Bir oturumu geri yüklemek onu başlatmaz.",
+    "phoneWakeHelp": "Bu masaüstüyle doğrudan eşleştirilmiş bir telefonun bu sunucuyu başlatmasına izin verin.",
+    "phoneStopHelp": "Bu telefonun bu sunucuyu kapatmasına izin verin; bu, her çalışma alanındaki oturumları kesintiye uğratır."
+  },
   "crashReport": {
     "freeze": {
       "includeRedacted": "Kaydedilmiş donma raporunu ve son günlükleri ekle (maskelenmiş)",

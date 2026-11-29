@@ -31604,6 +31604,121 @@
       "none": "Orca n'a trouvé aucun serveur qu'il puisse ajouter. Les serveurs SSE, les serveurs avec leur propre client OAuth ou des filtres d'outils, et les valeurs lues dans l'environnement (${VAR}) ne sont pas pris en charge."
     }
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Arrêter en cas d’inactivité",
+      "minutes": "Minutes d’inactivité",
+      "warning": "Tant qu’Orca est ouvert sur cet ordinateur, il peut arrêter le serveur sans confirmation. Les sessions de terminal inactives seront interrompues. Cela ne modifie pas le calendrier d’arrêt de votre fournisseur cloud.",
+      "reset": "Réinitialiser le minuteur",
+      "unscheduled": "Aucun arrêt pour inactivité programmé",
+      "deadline": "Arrêt pour inactivité programmé à {{time}}",
+      "interval": "Après {{minutes}} min d’inactivité"
+    },
+    "preset": "Fournisseur d’alimentation",
+    "custom": "Commande personnalisée",
+    "azure": {
+      "title": "VM Azure",
+      "help": "Utilise l’interface CLI Azure sur cet ordinateur. L’arrêt désalloue la VM pour stopper les frais de calcul ; des frais de stockage peuvent continuer.",
+      "subscription": "ID ou nom de l’abonnement",
+      "group": "Groupe de ressources",
+      "name": "Nom de la machine virtuelle"
+    },
+    "ai": {
+      "local": "Ouvrez un espace de travail local pour configurer l’alimentation avec un agent.",
+      "failed": "Impossible de démarrer la configuration. Rouvrez les réglages d’alimentation et réessayez.",
+      "setup": "Configurer avec l’IA",
+      "apply": "Utiliser le brouillon de l’agent",
+      "imported": "Brouillon de l’agent rempli. Vérifiez les commandes avant d’enregistrer.",
+      "waiting": "En attente du brouillon de l’agent…",
+      "invalid": "Le brouillon n’est pas encore un ensemble de commandes valide.",
+      "help": "Votre agent par défaut propose des commandes dans un espace de travail local. Vous seul pouvez les approuver."
+    },
+    "activity": {
+      "agents": "Agents et workers : {{names}}",
+      "bots": "Bots : {{names}}",
+      "partial": "Impossible de vérifier toute l’activité.",
+      "none": "Activité actuelle : aucune.",
+      "terminals": "Terminaux ouverts : {{total}}",
+      "checking": "Activité actuelle : vérification"
+    },
+    "confirmWake": {
+      "title": "Démarrer le serveur ?",
+      "description": "Démarrez {{name}} pour ouvrir cet espace de travail.",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "openStopped": "Le serveur est éteint ou en cours d’arrêt.",
+    "failed": {
+      "start": "Échec du démarrage",
+      "readiness": "Serveur inaccessible"
+    },
+    "startFailed": "Impossible de démarrer {{name}}. Vérifiez ses réglages d’alimentation.",
+    "confirmStop": {
+      "title": "Arrêter {{name}} ?",
+      "description": "L’arrêt de ce serveur interrompt les sessions en cours dans chaque espace de travail, y compris celles d’autres utilisateurs.",
+      "afterStart": "Ce serveur est en cours de démarrage. Il s’arrêtera dès la fin du démarrage."
+    },
+    "cancel": "Annuler",
+    "stop": "Arrêter",
+    "allowed": "Autorisé",
+    "notAllowed": "Non autorisé",
+    "trustTitle": "Autoriser les commandes d’alimentation locales ?",
+    "trustNotice": "Ces commandes s’exécutent sur cet ordinateur, pas sur le serveur. L’enregistrement exécute immédiatement la commande d’état.",
+    "pairedServer": "Serveur associé",
+    "fingerprint": "Empreinte de la clé d’hôte",
+    "passEnv": "Variables d’environnement supplémentaires",
+    "autoWake": "Démarrer à l’ouverture d’un espace de travail",
+    "phoneWake": "Démarrer depuis le téléphone",
+    "phoneStop": "Arrêter depuis le téléphone",
+    "back": "Retour",
+    "saving": "Enregistrement…",
+    "allowSave": "Autoriser et enregistrer",
+    "previewChanged": "Le serveur ou ses réglages d’alimentation ont changé. Rouvrez les réglages d’alimentation pour vérifier la configuration actuelle.",
+    "configTitle": "Réglages d’alimentation",
+    "configDescription": "Configurez des commandes locales pour vérifier, démarrer et arrêter {{name}}.",
+    "configured": "Commandes d’alimentation configurées",
+    "checking": "Vérification…",
+    "check": "Vérifier l’alimentation",
+    "rearm": "La clé d’hôte associée a changé. Vérifiez et approuvez à nouveau les commandes avant de les utiliser.",
+    "loading": "Chargement des réglages d’alimentation…",
+    "removeConfig": "Supprimer les réglages d’alimentation",
+    "close": "Fermer",
+    "resolving": "Résolution des commandes…",
+    "review": "Vérifier et enregistrer…",
+    "statusCommand": "Commande d’état",
+    "startCommand": "Commande de démarrage",
+    "stopCommand": "Commande d’arrêt",
+    "invalidArgument": "Un argument commençant par un guillemet double doit être une chaîne JSON valide.",
+    "argumentHelp": "Saisissez un argument par ligne, sans guillemets shell. Utilisez une chaîne JSON pour un argument vide ou multiligne, ou commençant par un guillemet double.",
+    "statusOutput": "Affichez exactement une ligne : on, off, starting, stopping ou unknown.",
+    "program": "Programme",
+    "arguments": "Arguments",
+    "passEnvHelp": "Saisissez uniquement des noms, un par ligne. Les commandes héritent de leurs valeurs depuis cet ordinateur.",
+    "consentRequired": "Les commandes d’alimentation nécessitent une approbation",
+    "phase": {
+      "unknown": "État d’alimentation inconnu",
+      "off": "Éteint",
+      "on": "Allumé",
+      "starting": "Démarrage du serveur…",
+      "waiting": "En attente du serveur Orca…",
+      "stopping": "Arrêt en cours…"
+    },
+    "failure": {
+      "notFound": "Le programme configuré est introuvable sur cet ordinateur.",
+      "exit": "La commande d’alimentation locale a échoué. Vérifiez son diagnostic dans les réglages d’alimentation.",
+      "timeout": "L’opération d’alimentation a expiré. Vérifiez l’état d’alimentation du serveur.",
+      "output": "La commande d’alimentation a renvoyé une sortie invalide ou excessive.",
+      "stillOff": "Le fournisseur indique toujours que le serveur est éteint.",
+      "unreachable": "Impossible de confirmer que le serveur est prêt. Vérifiez la connexion réseau.",
+      "contradicted": "Orca a reçu une réponse du serveur alors que le fournisseur le déclarait éteint. Vérifiez quel serveur les commandes ciblent."
+    },
+    "settingsMenu": "Alimentation…",
+    "start": "Démarrer",
+    "shuttingDown": "Arrêt en cours",
+    "autoWakeHelp": "L’ouverture d’un espace de travail peut démarrer ce serveur et entraîner des frais du fournisseur. La restauration d’une session ne le démarrera pas.",
+    "phoneWakeHelp": "Autorisez un téléphone associé directement à ce bureau à démarrer ce serveur.",
+    "phoneStopHelp": "Autorisez ce téléphone à arrêter ce serveur, en interrompant les sessions dans chaque espace de travail."
+  },
   "activityInbox": {
     "accessRequest": "{{name}} a demandé l’accès",
     "accessContext": "Demande d’accès · {{source}}",

@@ -31614,6 +31614,121 @@
       "none": "Orca no encontró ningún servidor que pueda agregar. No se admiten servidores SSE, servidores con su propio cliente OAuth o filtros de herramientas, ni valores leídos del entorno (${VAR})."
     }
   },
+  "environmentPower": {
+    "idleShutdown": {
+      "title": "Apagar cuando esté inactivo",
+      "minutes": "Minutos de inactividad",
+      "warning": "Mientras Orca esté abierto en este equipo, puede detener el servidor sin preguntar. Las sesiones de terminal inactivas se interrumpirán. Esto no cambia el programa de apagado de su proveedor en la nube.",
+      "reset": "Restablecer temporizador",
+      "unscheduled": "No hay apagado por inactividad programado",
+      "deadline": "Apagado por inactividad programado para las {{time}}",
+      "interval": "Tras {{minutes}} min de inactividad"
+    },
+    "preset": "Proveedor de energía",
+    "custom": "Comando personalizado",
+    "azure": {
+      "title": "VM de Azure",
+      "help": "Usa la CLI de Azure en este equipo. Al detener se desasigna la VM para detener los cargos de proceso; pueden continuar los cargos de almacenamiento.",
+      "subscription": "ID o nombre de la suscripción",
+      "group": "Grupo de recursos",
+      "name": "Nombre de la máquina virtual"
+    },
+    "ai": {
+      "local": "Abra un espacio de trabajo local para configurar la energía con un agente.",
+      "failed": "No se pudo iniciar la configuración. Vuelva a abrir los ajustes de energía e inténtelo de nuevo.",
+      "setup": "Configurar con IA",
+      "apply": "Usar borrador del agente",
+      "imported": "Borrador del agente completado. Revise los comandos antes de guardar.",
+      "waiting": "Esperando el borrador del agente…",
+      "invalid": "El borrador aún no es un conjunto válido de comandos.",
+      "help": "Su agente predeterminado propone comandos en un espacio de trabajo local. Solo usted puede aprobarlos."
+    },
+    "activity": {
+      "agents": "Agentes y trabajadores: {{names}}",
+      "bots": "Bots: {{names}}",
+      "partial": "No se pudo verificar toda la actividad.",
+      "none": "Actividad actual: ninguna.",
+      "terminals": "Terminales abiertos: {{total}}",
+      "checking": "Actividad actual: comprobando"
+    },
+    "confirmWake": {
+      "title": "¿Iniciar el servidor?",
+      "description": "Inicie {{name}} para abrir este espacio de trabajo.",
+      "yes": "Sí",
+      "no": "No"
+    },
+    "openStopped": "El servidor está apagado o apagándose.",
+    "failed": {
+      "start": "Error al iniciar",
+      "readiness": "Servidor no accesible"
+    },
+    "startFailed": "No se pudo iniciar {{name}}. Compruebe sus ajustes de energía.",
+    "confirmStop": {
+      "title": "¿Apagar {{name}}?",
+      "description": "Apagar este servidor interrumpe las sesiones en curso en todos los espacios de trabajo, incluidas las de otros usuarios.",
+      "afterStart": "Este servidor se está iniciando. Se apagará en cuanto termine el inicio."
+    },
+    "cancel": "Cancelar",
+    "stop": "Detener",
+    "allowed": "Permitido",
+    "notAllowed": "No permitido",
+    "trustTitle": "¿Permitir comandos de energía locales?",
+    "trustNotice": "Estos comandos se ejecutan en este equipo, no en el servidor. Al guardar se ejecuta inmediatamente el comando de estado.",
+    "pairedServer": "Servidor vinculado",
+    "fingerprint": "Huella de la clave del host",
+    "passEnv": "Variables de entorno adicionales",
+    "autoWake": "Iniciar al abrir un espacio de trabajo",
+    "phoneWake": "Iniciar desde el teléfono",
+    "phoneStop": "Detener desde el teléfono",
+    "back": "Atrás",
+    "saving": "Guardando…",
+    "allowSave": "Permitir y guardar",
+    "previewChanged": "El servidor o sus ajustes de energía cambiaron. Vuelva a abrir los ajustes de energía para revisar la configuración actual.",
+    "configTitle": "Ajustes de energía",
+    "configDescription": "Configure comandos locales para comprobar, iniciar y detener {{name}}.",
+    "configured": "Comandos de energía configurados",
+    "checking": "Comprobando…",
+    "check": "Comprobar energía",
+    "rearm": "La clave del host vinculado cambió. Revise y apruebe los comandos de nuevo antes de usarlos.",
+    "loading": "Cargando ajustes de energía…",
+    "removeConfig": "Quitar ajustes de energía",
+    "close": "Cerrar",
+    "resolving": "Resolviendo comandos…",
+    "review": "Revisar y guardar…",
+    "statusCommand": "Comando de estado",
+    "startCommand": "Comando de inicio",
+    "stopCommand": "Comando de parada",
+    "invalidArgument": "Un argumento que empieza con comillas dobles debe ser una cadena JSON válida.",
+    "argumentHelp": "Escriba un argumento por línea, sin comillas de shell. Use una cadena JSON para un argumento vacío o de varias líneas, o uno que empiece con comillas dobles.",
+    "statusOutput": "Imprima exactamente una línea: on, off, starting, stopping o unknown.",
+    "program": "Programa",
+    "arguments": "Argumentos",
+    "passEnvHelp": "Escriba solo nombres, uno por línea. Los comandos heredan sus valores de este equipo.",
+    "consentRequired": "Los comandos de energía necesitan aprobación",
+    "phase": {
+      "unknown": "Estado de energía desconocido",
+      "off": "Apagado",
+      "on": "Encendido",
+      "starting": "Iniciando servidor…",
+      "waiting": "Esperando al servidor de Orca…",
+      "stopping": "Apagando…"
+    },
+    "failure": {
+      "notFound": "El programa configurado no se encontró en este equipo.",
+      "exit": "El comando de energía local falló. Compruebe su diagnóstico en los ajustes de energía.",
+      "timeout": "La operación de energía agotó el tiempo. Compruebe el estado de energía del servidor.",
+      "output": "El comando de energía devolvió una salida no válida o excesiva.",
+      "stillOff": "El proveedor sigue indicando que el servidor está apagado.",
+      "unreachable": "No se pudo confirmar que el servidor esté listo. Compruebe la conexión de red.",
+      "contradicted": "Orca recibió respuesta del servidor mientras el proveedor decía que estaba apagado. Compruebe a qué servidor apuntan los comandos."
+    },
+    "settingsMenu": "Energía…",
+    "start": "Iniciar",
+    "shuttingDown": "Apagando",
+    "autoWakeHelp": "Abrir un espacio de trabajo puede iniciar este servidor e incurrir en cargos del proveedor. Restaurar una sesión no lo iniciará.",
+    "phoneWakeHelp": "Permita que un teléfono vinculado directamente con este escritorio inicie este servidor.",
+    "phoneStopHelp": "Permita que ese teléfono apague este servidor, interrumpiendo sesiones en todos los espacios de trabajo."
+  },
   "activityInbox": {
     "accessRequest": "{{name}} solicitó acceso",
     "accessContext": "Solicitud de acceso · {{source}}",
