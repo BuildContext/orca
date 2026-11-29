@@ -60,6 +60,7 @@ export function HostWorkspaceList({
     actions,
     activeWorktreeScroll,
     catalog,
+    client,
     connState,
     contentMaxWidth,
     displayWorktrees,
@@ -178,12 +179,13 @@ export function HostWorkspaceList({
       <ServerPowerHeader
         key={host.hostId}
         host={host}
+        desktop={client}
         showName={showName}
         onStart={startServer}
         onStop={stopServer}
       />
     ),
-    [startServer, stopServer]
+    [client, startServer, stopServer]
   )
   // Grouping by project (or an empty server) has no host section. Its power actions must still be reachable.
   const listHeader = useMemo(() => {

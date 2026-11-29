@@ -12,6 +12,7 @@ import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reade
 import { canStartServer, canStopServer } from './server-host-power'
 import { relayHostsFeed } from './relay-hosts-feed'
 import { RPC_REQUEST_MIN_ACK_MS } from '../../transport/rpc/rpc-request-budget'
+import { EnvironmentPowerStopInspectionSchema } from '../../../../src/shared/remote-runtime/environment-power/environment-power-stop-inspection'
 
 const wake = defineRpcOperation({
   name: 'server.power-wake',
@@ -23,6 +24,30 @@ const wake = defineRpcOperation({
     z.object({ opening: z.enum(['up', 'waking', 'slept', 'wake-failed']) })
   )
 })
+
+const inspect = defineRpcOperation({
+  name: 'server.power-inspect-stop',
+  method: ENVIRONMENT_POWER_STOP_METHOD,
+  acceptance: 'require-result-or-throw-message',
+  barrier: 'on-settle',
+  read: rpcResultVariant('server-power-stop-inspection', EnvironmentPowerStopInspectionSchema)
+})
+
+export async function inspectServerStop(
+  desktop: RpcClient | null,
+  hostId: MobileRelayHost['hostId']
+) {
+  const target = parseExecutionHostId(hostId)
+  if (!desktop || !liveRelayHost(desktop, hostId)?.power?.canStop || target?.kind !== 'runtime') {
+    return null
+  }
+  return runRpcOperation(
+    desktop,
+    inspect,
+    { environment: target.environmentId, inspectOnly: true },
+    { failWhenDisconnected: true, budgetSpansConnect: true, timeoutMs: 30_000 }
+  )
+}
 
 const stop = defineRpcOperation({
   name: 'server.power-stop',

@@ -15,6 +15,7 @@ type ContentProps = {
   confirmLabel?: string
   /** `null` drops the Cancel button, for a notice that only needs acknowledging. */
   cancelLabel?: string | null
+  confirmDisabled?: boolean
   destructive?: boolean
   /** Optional for a notice, whose one button only dismisses. */
   onConfirm?: () => void
@@ -44,6 +45,7 @@ export function ConfirmContent({
   details,
   confirmLabel,
   cancelLabel,
+  confirmDisabled = false,
   destructive = false,
   onConfirm,
   onCancelPress,
@@ -74,10 +76,12 @@ export function ConfirmContent({
           </Pressable>
         )}
         <Pressable
+          disabled={confirmDisabled}
+          accessibilityState={{ disabled: confirmDisabled }}
           style={({ pressed }) => [
             styles.button,
             destructive ? styles.destructiveButton : styles.confirmButton,
-            pressed && styles.pressed
+            (pressed || confirmDisabled) && styles.pressed
           ]}
           onPress={() => {
             onConfirm?.()

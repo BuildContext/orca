@@ -31539,6 +31539,14 @@
     }
   },
   "environmentPower": {
+    "activity": {
+      "agents": "Agents and workers: {{names}}",
+      "bots": "Bots: {{names}}",
+      "partial": "Could not verify all activity.",
+      "none": "Current activity: none.",
+      "terminals": "Open terminals: {{total}}",
+      "checking": "Current activity: checking"
+    },
     "confirmWake": {
       "title": "Start the server?",
       "description": "Start {{name}} to open this workspace.",
@@ -31551,7 +31559,7 @@
     "confirmStop": {
       "title": "Shut down {{name}}?",
       "description": "Shutting down this server interrupts running sessions in every workspace on it, including other users’ sessions.",
-      "activityUnknown": "Activity across all workspaces could not be verified."
+      "afterStart": "This server is starting. It will shut down as soon as startup finishes."
     },
     "cancel": "Cancel",
     "stop": "Stop",
