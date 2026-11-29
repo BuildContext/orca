@@ -1,4 +1,5 @@
 import { access } from 'node:fs/promises'
+import type { DesktopPowerActionTrigger } from '../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
 import { getPreferredPairedRuntimeConnection } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import {
   isRuntimeHostPowerHeld,
@@ -151,19 +152,25 @@ function requireEntry(id: string) {
   return entry
 }
 
-export async function checkEnvironmentPower(id: string): Promise<RuntimeHostPower> {
+export async function checkEnvironmentPower(
+  id: string,
+  trigger: DesktopPowerActionTrigger
+): Promise<RuntimeHostPower> {
   await reloadEnvironmentPower(id)
-  return requireEntry(id).controller.check()
+  return requireEntry(id).controller.check(trigger)
 }
 
 export async function wakeEnvironmentPower(
   id: string,
   intent: 'open' | 'start',
-  source: EnvironmentPowerSource,
+  source: EnvironmentPowerSource | DesktopPowerActionTrigger | 'workspace-open',
   waitMs?: number
 ) {
   await reloadEnvironmentPower(id)
-  if ((intent === 'open' || source !== 'desktop') && isRuntimeEnvironmentManuallyDisconnected(id)) {
+  if (
+    (intent === 'open' || source === 'cli' || source === 'phone') &&
+    isRuntimeEnvironmentManuallyDisconnected(id)
+  ) {
     throw new RemoteRuntimeClientError(
       'runtime_manually_disconnected',
       runtimeEnvironmentManualDisconnectReason(id)
@@ -177,12 +184,12 @@ export async function wakeEnvironmentPower(
     throw new RemoteRuntimeClientError('forbidden', 'Phone wake is not allowed for this server.')
   }
   const budget = source === 'phone' ? RECIPE_VM_PHONE_OPEN_HOLD_MS : 300_000
-  return entry.controller.open(Math.min(waitMs ?? budget, budget), intent)
+  return entry.controller.open(source, Math.min(waitMs ?? budget, budget), intent)
 }
 
 export async function stopEnvironmentPower(
   id: string,
-  source: EnvironmentPowerSource = 'desktop',
+  source: EnvironmentPowerSource | DesktopPowerActionTrigger,
   waitMs?: number
 ): Promise<RuntimeHostPower> {
   await reloadEnvironmentPower(id)
@@ -194,7 +201,7 @@ export async function stopEnvironmentPower(
     source === 'phone'
       ? Math.min(waitMs ?? RECIPE_VM_PHONE_OPEN_HOLD_MS, RECIPE_VM_PHONE_OPEN_HOLD_MS)
       : waitMs
-  return entry.controller.stop(wait)
+  return entry.controller.stop(source, wait)
 }
 
 export function getEnvironmentPowerLocalDetail(id: string): string | undefined {
@@ -221,9 +228,9 @@ export const desktopEnvironmentPowerService: EnvironmentPowerService = {
   },
   wake: wakeEnvironmentPower,
   stop: stopEnvironmentPower,
-  check: async (id) => {
+  check: async (id, source) => {
     await reloadEnvironmentPower(id)
-    return entries.get(id)?.controller.check() ?? null
+    return entries.get(id)?.controller.check(source) ?? null
   }
 }
 
@@ -242,7 +249,7 @@ export async function loadEnvironmentPowerHolds(): Promise<void> {
 export async function checkPersistedEnvironmentPower(id: string): Promise<void> {
   const entry = entries.get(id)
   if (entry?.consent === 'granted' && entry.state.record.confirmedOffAt !== undefined) {
-    const power = await entry.controller.check()
+    const power = await entry.controller.check('polling')
     if (entries.get(id) === entry && power.phase === 'off') {
       holdRuntimeEnvironmentPowerConnections(id)
     }

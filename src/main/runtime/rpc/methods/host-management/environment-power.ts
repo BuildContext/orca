@@ -45,9 +45,9 @@ export const ENVIRONMENT_POWER_METHODS = [
     permission: 'workspace',
     params: EnvironmentPowerStatusParams,
     handler: async ({ environment, check }, context) => {
-      const { service } = authorizeEnvironmentPower(context, environment, 'status')
+      const { service, source } = authorizeEnvironmentPower(context, environment, 'status')
       const power = check
-        ? await service.check(environment)
+        ? await service.check(environment, source)
         : (service.controller(environment)?.read() ?? null)
       return { power }
     }

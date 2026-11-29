@@ -158,7 +158,7 @@ export function createEnvironmentPowerConfigEditor(getUserDataPath: () => string
           consent
         })
       )
-      return checkEnvironmentPower(environmentId)
+      return checkEnvironmentPower(environmentId, 'settings')
     },
     async remove(descriptor: EnvironmentPowerConfigDescriptor): Promise<void> {
       const { environmentId, createdAt, hostKeyFingerprint, expectedRevision } = descriptor

@@ -19,6 +19,7 @@ import {
 } from './environment-power-provider'
 import { confirmEnvironmentPowerStop, type PowerFailure } from './environment-power-shutdown'
 import { EnvironmentPowerWake } from './environment-power-wake'
+import type { ServerPowerTrigger } from './server-power-source'
 
 export type { EnvironmentPowerPorts } from './environment-power-provider'
 
@@ -28,7 +29,7 @@ export class EnvironmentPowerController {
   private readonly id: string
   private readonly provider: EnvironmentPowerProvider
   private readonly confirmation: EnvironmentPowerConfirmation
-  private readonly checks = new EnvironmentPowerCheckSchedule(() => this.check())
+  private readonly checks = new EnvironmentPowerCheckSchedule(() => this.check('polling'))
   private readonly sleepRequests = new WorkspaceSleepRequests()
   private wake?: EnvironmentPowerWake
   private stopping?: Promise<RuntimeHostPower>
@@ -55,15 +56,15 @@ export class EnvironmentPowerController {
     return this.power
   }
 
-  async check(): Promise<RuntimeHostPower> {
+  async check(trigger: ServerPowerTrigger): Promise<RuntimeHostPower> {
     const { signal } = this.generation
     if (signal.aborted || this.power.consent !== 'granted') {
       return this.power
     }
-    const verdict = await this.provider.status(signal)
+    const verdict = await this.provider.status({ signal, trigger })
     if (!signal.aborted && !this.stopping) {
       if (!this.wake) {
-        this.observe(verdict)
+        this.observe(verdict, trigger)
       } else if (verdict.ok && (verdict.status === 'on' || verdict.status === 'starting')) {
         this.watchWake(this.wake, this.wake.waitForServer(), signal)
       }
@@ -72,7 +73,11 @@ export class EnvironmentPowerController {
     return this.power
   }
 
-  async open(waitMs: number, intent: 'open' | 'start' = 'open'): Promise<RecipeVmOpening> {
+  async open(
+    trigger: ServerPowerTrigger,
+    waitMs: number,
+    intent: 'open' | 'start' = 'open'
+  ): Promise<RecipeVmOpening> {
     if (intent === 'open' && !isRuntimeHostPowerHeld(this.power.phase)) {
       return 'up'
     }
@@ -83,18 +88,22 @@ export class EnvironmentPowerController {
     try {
       const checked =
         intent === 'open' && !this.wake && !this.power.autoWakeOnOpen
-          ? this.openWithoutStart()
+          ? this.openWithoutStart(trigger)
           : null
-      const result = await holdOpenUntilUp(checked ?? this.ensureStarted(), sleep.requested, waitMs)
+      const result = await holdOpenUntilUp(
+        checked ?? this.ensureStarted(trigger),
+        sleep.requested,
+        waitMs
+      )
       return result === 'up' && checked && !(await checked) ? 'slept' : result
     } finally {
       sleep.stop()
     }
   }
 
-  private async openWithoutStart(): Promise<boolean> {
+  private async openWithoutStart(trigger: ServerPowerTrigger): Promise<boolean> {
     const { signal } = this.generation
-    const verdict = await this.provider.status(signal)
+    const verdict = await this.provider.status({ signal, trigger })
     if (signal.aborted) {
       if (this.wake) {
         await this.wake.completion.promise
@@ -103,31 +112,31 @@ export class EnvironmentPowerController {
       return this.power.phase === 'on'
     }
     if (verdict.ok && (verdict.status === 'on' || verdict.status === 'starting')) {
-      await this.beginWake(verdict.status)
+      await this.beginWake(trigger, verdict.status)
       return true
     }
-    this.observe(verdict)
+    this.observe(verdict, trigger)
     return this.power.phase === 'on'
   }
 
-  ensureStarted(): Promise<void> {
+  ensureStarted(trigger: ServerPowerTrigger): Promise<void> {
     if (this.power.consent !== 'granted' || this.generation.signal.aborted) {
       return Promise.reject(new Error('Server power commands are not armed.'))
     }
     if (this.power.phase === 'stopping') {
       return Promise.reject(runtimeHostPowerRefusal(this.power))
     }
-    return this.wake?.completion.promise ?? this.beginWake()
+    return this.wake?.completion.promise ?? this.beginWake(trigger)
   }
 
-  private beginWake(known?: 'on' | 'starting'): Promise<void> {
+  private beginWake(trigger: ServerPowerTrigger, known?: 'on' | 'starting'): Promise<void> {
     const previous = this.power.phase
     const signal = this.advance()
     if (this.ports.ready()) {
       this.checks.contact(true)
     }
     const wake = new EnvironmentPowerWake(
-      signal,
+      { signal, trigger },
       this.provider,
       this.ports,
       () => this.contacted(),
@@ -136,7 +145,7 @@ export class EnvironmentPowerController {
         this.wake = undefined
         this.advance()
         if (phase === 'stopping') {
-          void this.shutdown(false).catch(() => {})
+          void this.shutdown(false, trigger).catch(() => {})
         } else {
           if (phase === 'on' && !failure) {
             this.checks.contact(true)
@@ -159,12 +168,12 @@ export class EnvironmentPowerController {
     })
   }
 
-  stop(waitMs?: number): Promise<RuntimeHostPower> {
+  stop(trigger: ServerPowerTrigger, waitMs?: number): Promise<RuntimeHostPower> {
     if (this.power.consent !== 'granted' || this.generation.signal.aborted) {
       return Promise.reject(new Error('Server power commands are not armed.'))
     }
     // shutdown accepts synchronously; this timer bounds only the caller, never the operation.
-    const completion = this.stopping ?? this.shutdown(true)
+    const completion = this.stopping ?? this.shutdown(true, trigger)
     if (waitMs === undefined) {
       return completion
     }
@@ -173,7 +182,7 @@ export class EnvironmentPowerController {
     return Promise.race([completion, receipt.promise]).finally(() => clearTimeout(timer))
   }
 
-  private shutdown(issueCommand: boolean): Promise<RuntimeHostPower> {
+  private shutdown(issueCommand: boolean, trigger: ServerPowerTrigger): Promise<RuntimeHostPower> {
     const signal = this.advance()
     this.sleepRequests.noteRequested(this.id)
     this.wake?.cancel()
@@ -182,8 +191,11 @@ export class EnvironmentPowerController {
       this.checks.contact(true)
     }
     const stopping = Promise.resolve().then(async () => {
-      const outcome = await confirmEnvironmentPowerStop(this.provider, signal, issueCommand, () =>
-        this.contacted()
+      const outcome = await confirmEnvironmentPowerStop(
+        this.provider,
+        { signal, trigger },
+        issueCommand,
+        () => this.contacted()
       ).catch((error: unknown) => {
         if (!signal.aborted) {
           this.stopping = undefined
@@ -244,7 +256,7 @@ export class EnvironmentPowerController {
     return this.ports.ready() || this.checks.recentlyReached()
   }
 
-  private observe(verdict: ProviderVerdict): void {
+  private observe(verdict: ProviderVerdict, trigger: ServerPowerTrigger): void {
     if (!verdict.ok) {
       this.set(this.power.phase, { stage: 'status', reason: verdict.reason })
       return
@@ -264,10 +276,10 @@ export class EnvironmentPowerController {
         this.set('on')
         break
       case 'starting':
-        void this.beginWake('starting').catch(() => {})
+        void this.beginWake(trigger, 'starting').catch(() => {})
         break
       case 'stopping':
-        void this.shutdown(false).catch(() => {})
+        void this.shutdown(false, trigger).catch(() => {})
         break
       case 'unknown':
         this.set(this.power.phase === 'off' ? 'off' : 'unknown')

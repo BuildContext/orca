@@ -11,7 +11,7 @@ import { VmLifecycleMenuItem } from '../../workspace-actions/sleep/WorkspaceVmLi
 export function useHostServerPowerMenu(id: string | null, label: string) {
   const t = useTranslate()
   const power = useRuntimeHostStatusSelector(id, (entry) => entry?.snapshot?.power)
-  const actions = useEnvironmentPowerActions(id ?? '', label)
+  const actions = useEnvironmentPowerActions(id ?? '', label, 'sidebar')
   return {
     held: power?.consent === 'granted' && isRuntimeHostPowerHeld(power.phase),
     items: window.api.runtimeEnvironments.power && (

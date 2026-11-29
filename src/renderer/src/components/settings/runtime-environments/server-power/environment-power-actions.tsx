@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
+import type { DesktopPowerActionTrigger } from '../../../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,7 +15,11 @@ import { environmentPowerFailureLabel } from './environment-power-presentation'
 
 type StopTarget = { id: string; label: string }
 
-export function useEnvironmentPowerActions(id: string, label: string) {
+export function useEnvironmentPowerActions(
+  id: string,
+  label: string,
+  trigger: DesktopPowerActionTrigger
+) {
   const t = useTranslate()
   const [target, setTarget] = useState<StopTarget | null>(null)
   const [stopping, setStopping] = useState<readonly string[]>([])
@@ -29,7 +34,7 @@ export function useEnvironmentPowerActions(id: string, label: string) {
     }
     starting.current.add(id)
     void api
-      .powerOn({ environmentId: id })
+      .powerOn({ environmentId: id, trigger })
       .then((result) => {
         if (result === 'wake-failed') {
           toast.error(
@@ -56,7 +61,7 @@ export function useEnvironmentPowerActions(id: string, label: string) {
     setStopping((ids) => [...ids, target.id])
     setTarget(null)
     void api
-      .powerOff({ environmentId: target.id, acknowledgeAllWorkspaces: true })
+      .powerOff({ environmentId: target.id, trigger, acknowledgeAllWorkspaces: true })
       .then((power) => {
         const message = environmentPowerFailureLabel(power, t)
         if (message) {

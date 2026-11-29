@@ -4,13 +4,14 @@ import { RUNTIME_ENVIRONMENT_WAKE_FAILED_ERROR_CODE } from '../../../../shared/r
 import { pollEnvironmentPower } from './environment-power-polling'
 import type { EnvironmentPowerProvider, EnvironmentPowerPorts } from './environment-power-provider'
 import type { PowerFailure } from './environment-power-shutdown'
+import type { ServerPowerRequest } from './server-power-source'
 
 export class EnvironmentPowerWake {
   readonly completion = Promise.withResolvers<void>()
   private probing = false
 
   constructor(
-    private readonly signal: AbortSignal,
+    private readonly request: ServerPowerRequest,
     private readonly provider: EnvironmentPowerProvider,
     private readonly ports: EnvironmentPowerPorts,
     private readonly contacted: () => boolean,
@@ -22,8 +23,8 @@ export class EnvironmentPowerWake {
     if (known || this.contacted()) {
       return this.waitForServer()
     }
-    const verdict = await this.provider.status(this.signal, true)
-    if (this.signal.aborted || this.probing) {
+    const verdict = await this.provider.status(this.request, true)
+    if (this.request.signal.aborted || this.probing) {
       return
     }
     if (!verdict.ok) {
@@ -38,13 +39,13 @@ export class EnvironmentPowerWake {
       return
     }
     if (verdict.status === 'off' && !this.contacted()) {
-      const result = await this.provider.start(this.signal)
-      if (this.signal.aborted || this.probing) {
+      const result = await this.provider.start(this.request)
+      if (this.request.signal.aborted || this.probing) {
         return
       }
       if (!result.ok) {
-        const after = await this.provider.statusAfterAction(this.signal)
-        if (this.signal.aborted || this.probing) {
+        const after = await this.provider.statusAfterAction(this.request)
+        if (this.request.signal.aborted || this.probing) {
           return
         }
         if (!after.ok || (after.status !== 'on' && after.status !== 'starting')) {
@@ -58,18 +59,18 @@ export class EnvironmentPowerWake {
   }
 
   async waitForServer(): Promise<void> {
-    if (this.signal.aborted || this.probing) {
+    if (this.request.signal.aborted || this.probing) {
       return
     }
     this.probing = true
     this.waiting()
     const reached = await pollEnvironmentPower(
-      this.signal,
+      this.request.signal,
       300_000,
       (elapsed) => (elapsed < 60_000 ? 3_000 : 5_000),
       (signal) => this.ports.probe(signal).catch(() => false)
     )
-    if (this.signal.aborted) {
+    if (this.request.signal.aborted) {
       return
     }
     if (reached) {
@@ -77,8 +78,8 @@ export class EnvironmentPowerWake {
       this.completion.resolve()
       return
     }
-    const after = await this.provider.statusAfterAction(this.signal)
-    if (!this.signal.aborted) {
+    const after = await this.provider.statusAfterAction(this.request)
+    if (!this.request.signal.aborted) {
       const last =
         after.ok && (after.status === 'on' || after.status === 'off') ? after.status : 'unknown'
       const phase = this.contacted() ? 'on' : last

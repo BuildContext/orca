@@ -1,3 +1,5 @@
+import type { DesktopPowerActionTrigger } from '../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
+import type { EnvironmentPowerSource } from './environment-power-controller-registry'
 import type { EnvironmentStatus } from '../../../environment-providers/environment-provider-driver'
 
 export type ServerPowerStatus =
@@ -5,6 +7,12 @@ export type ServerPowerStatus =
   | 'unknown'
 
 export type ServerPowerOperation = 'status' | 'start' | 'stop'
+export type ServerPowerTrigger =
+  | EnvironmentPowerSource
+  | DesktopPowerActionTrigger
+  | 'workspace-open'
+  | 'polling'
+export type ServerPowerRequest = { signal: AbortSignal; trigger: ServerPowerTrigger }
 export type ServerPowerFailure = 'not-found' | 'exit' | 'timeout' | 'output'
 export type ServerPowerResult<Op extends ServerPowerOperation> =
   | { ok: true; status: Op extends 'status' ? ServerPowerStatus : null }
@@ -13,6 +21,6 @@ export type ServerPowerResult<Op extends ServerPowerOperation> =
 export type ServerPowerSource = {
   run: (
     operation: ServerPowerOperation,
-    signal: AbortSignal
+    request: ServerPowerRequest
   ) => Promise<ServerPowerResult<ServerPowerOperation>>
 }

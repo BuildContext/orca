@@ -30,6 +30,7 @@ export function registerRuntimeEnvironmentPowerHandlers(
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   const target = z.strictObject({ environmentId: z.string().min(1) })
+  const action = target.extend({ trigger: z.enum(['settings', 'sidebar']) })
   const descriptor = target.extend({
     name: z.string(),
     createdAt: z.number().finite(),
@@ -57,27 +58,28 @@ export function registerRuntimeEnvironmentPowerHandlers(
   ipc.handle(
     'runtimeEnvironments:checkPower',
     desktopOnly(target, async ({ environmentId }) => {
-      const power = await checkEnvironmentPower(environmentId)
+      const power = await checkEnvironmentPower(environmentId, 'settings')
       const localDetail = getEnvironmentPowerLocalDetail(environmentId)
       return { power, ...(localDetail === undefined ? {} : { localDetail }) }
     })
   )
   ipc.handle(
     'runtimeEnvironments:powerOn',
-    desktopOnly(target, ({ environmentId }) =>
-      wakeEnvironmentPower(environmentId, 'start', 'desktop')
+    desktopOnly(action, ({ environmentId, trigger }) =>
+      wakeEnvironmentPower(environmentId, 'start', trigger)
     )
   )
   ipc.handle(
     'runtimeEnvironments:powerOff',
-    desktopOnly(target.extend({ acknowledgeAllWorkspaces: z.literal(true) }), ({ environmentId }) =>
-      stopEnvironmentPower(environmentId)
+    desktopOnly(
+      action.extend({ acknowledgeAllWorkspaces: z.literal(true) }),
+      ({ environmentId, trigger }) => stopEnvironmentPower(environmentId, trigger)
     )
   )
   ipc.handle(
     'runtimeEnvironments:openPowered',
     desktopOnly(target, ({ environmentId }) =>
-      wakeEnvironmentPower(environmentId, 'open', 'desktop')
+      wakeEnvironmentPower(environmentId, 'open', 'workspace-open')
     )
   )
 }
