@@ -21,6 +21,11 @@ import {
 import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { MobileStateButton } from '../../components/feedback/MobileStateView'
 import { HostContextPill } from '../../worktree/row-presentation/HostContextPill'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import { inspectServerStop } from '../../worktree/execution-hosts/server-power-operations'
+import type { EnvironmentPowerStopInspection } from '../../../../src/shared/remote-runtime/environment-power/environment-power-stop-inspection'
+import { stopActivityLines } from '../../../../src/shared/remote-runtime/environment-power/environment-power-activity-copy'
+import { ProgressLabel } from '../../components/feedback/ProgressLabel'
 
 // Takes the header's own fields, not the section, so a poll that rebuilds sections skips unchanged headers.
 export const HostSectionHeader = memo(function HostSectionHeader(props: {
@@ -102,6 +107,7 @@ type PowerAction = (host: MobileRelayHost) => void
 /** Also heads the default project-grouped list, where no host disclosure is drawn. */
 export function ServerPowerHeader(props: {
   host: MobileRelayHost
+  desktop: RpcClient | null
   showName: boolean
   onStart: PowerAction
   onStop: PowerAction
@@ -132,19 +138,49 @@ export function ServerPowerHeader(props: {
           onPress={() => props.onStart(host)}
         />
       )}
-      {canStopServer(host.power) && <ServerStopControl host={host} onStop={props.onStop} />}
+      {host.power.phase === 'stopping' && (
+        <ActivityIndicator size="small" accessibilityLabel={serverPowerLabel(host.power, t)} />
+      )}
+      {canStopServer(host.power) && (
+        <ServerStopControl host={host} desktop={props.desktop} onStop={props.onStop} />
+      )}
     </View>
   )
 }
 
 // Removing the grant, the host, or the Stop action dismisses any outstanding confirmation.
-function ServerStopControl({ host, onStop }: { host: MobileRelayHost; onStop: PowerAction }) {
-  const [asking, setAsking] = useState(false)
+function ServerStopControl({
+  host,
+  desktop,
+  onStop
+}: {
+  host: MobileRelayHost
+  desktop: RpcClient | null
+  onStop: PowerAction
+}) {
+  const [asking, setAsking] = useState<{
+    inspection?: EnvironmentPowerStopInspection | null
+    starting: boolean
+  } | null>(null)
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const stop = t('environmentPower.stop', 'Stop')
   return (
     <>
-      <MobileStateButton label={stop} onPress={() => setAsking(true)} />
+      <MobileStateButton
+        label={stop}
+        onPress={() => {
+          const request = {
+            starting: host.power?.phase === 'starting' || host.power?.phase === 'waiting-for-server'
+          }
+          setAsking(request)
+          void inspectServerStop(desktop, host.hostId)
+            .catch(() => null)
+            .then((inspection) =>
+              setAsking((current) => (current === request ? { ...request, inspection } : current))
+            )
+        }}
+      />
       {asking && (
         <ConfirmModal
           visible
@@ -153,11 +189,38 @@ function ServerStopControl({ host, onStop }: { host: MobileRelayHost; onStop: Po
             name: host.label
           })}
           message={t(
-            'environmentPower.confirmStop.message',
-            'Shutting down interrupts sessions in every workspace, including other users’ sessions. Current activity is unknown.'
+            'environmentPower.confirmStop.description',
+            'Shutting down this server interrupts running sessions in every workspace on it, including other users’ sessions.'
           )}
+          details={
+            <View>
+              {(asking.starting ||
+                asking.inspection?.starting ||
+                host.power?.phase === 'starting' ||
+                host.power?.phase === 'waiting-for-server') && (
+                <Text style={{ color: colors.textPrimary }}>
+                  {t(
+                    'environmentPower.confirmStop.afterStart',
+                    'This server is starting. It will shut down as soon as startup finishes.'
+                  )}
+                </Text>
+              )}
+              <Text style={{ color: colors.textSecondary }}>
+                {asking.inspection === undefined ? (
+                  <ProgressLabel
+                    label={
+                      t('environmentPower.activity.checking', 'Current activity: checking') + '…'
+                    }
+                  />
+                ) : (
+                  stopActivityLines(asking.inspection, t).join('\n')
+                )}
+              </Text>
+            </View>
+          }
+          confirmDisabled={asking.inspection === undefined}
           confirmLabel={stop}
-          onCancel={() => setAsking(false)}
+          onCancel={() => setAsking(null)}
           onConfirm={() => onStop(host)}
         />
       )}
