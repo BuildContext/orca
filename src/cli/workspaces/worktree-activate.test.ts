@@ -26,6 +26,8 @@ it.each([
   'reports the window outcome for %s/%s (%s) on %s',
   async (pairingCode, environment, hostWindow, computer, branch) => {
     const client = new RuntimeClient(process.cwd(), undefined, pairingCode, environment)
+    // No stored pairing here, so the power gate before activation finds nothing to wake.
+    vi.spyOn(client, 'resolveRemote').mockResolvedValue(null)
     vi.spyOn(client, 'call').mockResolvedValue({
       id: 'activate',
       ok: true,
