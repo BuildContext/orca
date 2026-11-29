@@ -93,15 +93,15 @@ export class RemoteRuntimeSharedControlConnection {
     for (const subscription of this.subscriptions.values()) {
       this.closeSubscription(subscription.requestId)
     }
-    this.holdSocket(error)
+    this.holdSocket(error, 'close')
   }
   /** Stop dialing without discarding the streams replayed when the hold lifts. */
-  holdSocket(error?: Error): void {
+  holdSocket(error?: Error, socketMode: 'close' | 'terminate' = 'terminate'): void {
     this.opening = null
     this.retryEpoch += 1
     this.socketGeneration.invalidate()
     this.reconnect.clear()
-    this.closeSocket(error)
+    this.closeSocket(error, { socketMode })
   }
   readonly retryNow = (): boolean => this.reconnect.retryNow()
   pauseStandingRetry(): void {
@@ -304,7 +304,7 @@ export class RemoteRuntimeSharedControlConnection {
       socketCleanup: this.socketCleanup,
       ws: this.ws,
       error,
-      preserveReadyWaitersAndPendingRequests: options.preserveReadyWaitersAndPendingRequests,
+      ...options,
       clearReadinessTimer: () => this.readiness.clear()
     })
     this.ws = this.handshake = null

@@ -24,6 +24,7 @@ export function closeSharedControlSocket(args: {
   readyWaiters: SharedControlReadyWaiter[]
   lastClose: { code: number; reason: string } | null
   error?: Error
+  socketMode?: 'close' | 'terminate'
   preserveReadyWaitersAndPendingRequests?: boolean
   clearReadinessTimer: () => void
 }): void {
@@ -46,6 +47,7 @@ export function closeSharedControlSocket(args: {
     subscriptions: args.subscriptions,
     socketCleanup: args.socketCleanup,
     ws: args.ws,
+    socketMode: args.socketMode,
     error: args.error,
     preserveReadyWaitersAndPendingRequests: args.preserveReadyWaitersAndPendingRequests
   })
