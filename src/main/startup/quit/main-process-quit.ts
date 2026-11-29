@@ -1,5 +1,5 @@
 import { app, type Event } from 'electron'
-import { disposeDesktopBrowserBridge } from '../../ipc/browser/desktop-browser-bridge-wiring'
+import { disposeDesktopBrowserBridgeControl } from '../../ipc/browser/desktop-browser-bridge-reconcile'
 import { browserManager } from '../../browser/guest-lifecycle/manager/browser-manager'
 import {
   finishQuitTeardown,
@@ -9,6 +9,7 @@ import {
 } from './quit-teardown-deadline'
 import { quitTeardownStartGate } from './quit-teardown-start-gate'
 import { destroySystemTray } from '../../tray/system-tray'
+import { waitForMacMenuBarRetirement } from '../../tray/mac-menu-bar-tray'
 import { applyTeamPolicyBeforeQuit, isQuittingForUpdate } from '../../updater/updater-service-slot'
 import { recordUpdaterLifecycle } from '../../updater/updater-lifecycle-diagnostics'
 import { stopTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
@@ -120,7 +121,7 @@ function installWillQuitHandler(): void {
             retireBrowsers,
             stopUsageBackend: () => state.backend?.stop(),
             retireBrowserClientHosts: () => {
-              disposeDesktopBrowserBridge()
+              disposeDesktopBrowserBridgeControl()
               return [
                 {
                   name: 'browser-client-hosts',
@@ -145,6 +146,8 @@ function installWillQuitHandler(): void {
         const { teardownsFulfilled } = await finishQuitTeardown({
           teardowns: [
             ...coreTeardowns,
+            // Set by afterPushStopped above; quit observes the helper's exit.
+            { name: 'menu-bar-helper', promise: waitForMacMenuBarRetirement() },
             {
               name: 'install-park',
               promise: import('../../updater/lifecycle/serve-supervisor-install-park').then(
