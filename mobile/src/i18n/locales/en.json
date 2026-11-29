@@ -8870,6 +8870,7 @@
     "cloneFailedLine": "Couldn’t clone {{name}}."
   },
   "environmentPower": {
+    "connecting": "Connecting…",
     "confirmStop": {
       "title": "Shut down {{name}}?",
       "message": "Shutting down interrupts sessions in every workspace, including other users’ sessions. Current activity is unknown."

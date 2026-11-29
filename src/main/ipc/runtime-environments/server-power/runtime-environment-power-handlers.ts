@@ -65,8 +65,9 @@ export function registerRuntimeEnvironmentPowerHandlers(
   )
   ipc.handle(
     'runtimeEnvironments:powerOn',
-    desktopOnly(action, ({ environmentId, trigger }) =>
-      wakeEnvironmentPower(environmentId, 'start', trigger)
+    desktopOnly(
+      action.extend({ trigger: z.enum(['settings', 'sidebar', 'workspace-open']) }),
+      ({ environmentId, trigger }) => wakeEnvironmentPower(environmentId, 'start', trigger)
     )
   )
   ipc.handle(

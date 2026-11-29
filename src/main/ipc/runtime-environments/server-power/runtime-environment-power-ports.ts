@@ -168,7 +168,7 @@ export async function wakeEnvironmentPower(
 ) {
   await reloadEnvironmentPower(id)
   if (
-    (intent === 'open' || source === 'cli' || source === 'phone') &&
+    (intent === 'open' || source === 'workspace-open' || source === 'cli' || source === 'phone') &&
     isRuntimeEnvironmentManuallyDisconnected(id)
   ) {
     throw new RemoteRuntimeClientError(

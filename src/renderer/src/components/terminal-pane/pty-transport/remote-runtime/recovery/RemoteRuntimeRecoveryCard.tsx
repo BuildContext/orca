@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Clock, KeyRound, ServerOff } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Check, Clock, KeyRound, ServerOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { tailscalePingCommand } from '../../../../../../../shared/remote-runtime/remote-runtime-tailscale-hint'
@@ -32,8 +32,8 @@ export function RemoteRuntimeRecoveryCard({
   action = null,
   data
 }: {
-  icon: 'retrying' | 'waiting' | 'sign-in' | 'stopped'
-  title: string
+  icon: 'retrying' | 'waiting' | 'sign-in' | 'stopped' | 'connected'
+  title: ReactNode
   body?: string
   downSince?: number | null
   tailscaleHost?: string | null
@@ -54,7 +54,9 @@ export function RemoteRuntimeRecoveryCard({
         aria-live="polite"
       >
         <div className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-muted-foreground">
-          {icon === 'retrying' ? (
+          {icon === 'connected' ? (
+            <Check className="size-4" />
+          ) : icon === 'retrying' ? (
             <LoadingSpinner className="size-4" />
           ) : icon === 'sign-in' ? (
             <KeyRound className="size-4" />

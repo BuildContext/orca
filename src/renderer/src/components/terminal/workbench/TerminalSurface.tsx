@@ -6,6 +6,7 @@ import { TerminalTitlebarTabs } from './TerminalTitlebarTabs'
 import { TerminalSplitWorkspaceSurfaces } from './TerminalSplitWorkspaceSurfaces'
 import { TerminalWorkspaceDialogs } from './TerminalWorkspaceDialogs'
 import { WslHostStoppedWorkspaceNotice } from '../../wsl-host-stopped/WslHostStoppedWorkspaceNotice'
+import { WorkspaceServerPowerNotice } from '../../terminal-pane/pty-transport/recovery/server-outage/WorkspaceServerPowerNotice'
 import type { TerminalController } from './use-terminal-controller'
 
 const TerminalLegacyWorkspaceSurface = lazy(() =>
@@ -43,16 +44,18 @@ export function TerminalSurface({
       }`}
       data-rendered-active-worktree-id={renderedActiveWorktreeId ?? undefined}
     >
-      <EditorAutosaveController />
-      <TerminalTitlebarTabs controller={controller} />
-      <TerminalSplitWorkspaceSurfaces controller={controller} />
-      {(legacyEverActive || legacyActiveNow) && legacyLayoutFree ? (
-        <Suspense fallback={null}>
-          <TerminalLegacyWorkspaceSurface controller={controller} />
-        </Suspense>
-      ) : null}
-      <WslHostStoppedWorkspaceNotice worktreeId={renderedActiveWorktreeId} />
-      <TerminalWorkspaceDialogs controller={controller} />
+      <WorkspaceServerPowerNotice worktreeId={renderedActiveWorktreeId}>
+        <EditorAutosaveController />
+        <TerminalTitlebarTabs controller={controller} />
+        <TerminalSplitWorkspaceSurfaces controller={controller} />
+        {(legacyEverActive || legacyActiveNow) && legacyLayoutFree ? (
+          <Suspense fallback={null}>
+            <TerminalLegacyWorkspaceSurface controller={controller} />
+          </Suspense>
+        ) : null}
+        <WslHostStoppedWorkspaceNotice worktreeId={renderedActiveWorktreeId} />
+        <TerminalWorkspaceDialogs controller={controller} />
+      </WorkspaceServerPowerNotice>
     </div>
   )
 }

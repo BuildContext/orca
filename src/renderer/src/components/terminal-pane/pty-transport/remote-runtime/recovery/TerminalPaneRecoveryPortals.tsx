@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useCallback, useContext, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { PtyTransport } from '../../pty-transport-types'
@@ -9,6 +9,7 @@ import {
 } from './use-managed-pairing-refused'
 import { CalmRemoteRuntimeReconnectBanner } from './TerminalRemoteRuntimeReconnectBanner'
 import { useRetryingOutageEnvironmentId } from '../../recovery/server-outage/remote-server-outage'
+import { WorkspacePowerNoticeContext } from '../../recovery/server-outage/workspace-power-notice-context'
 import { useWorkspaceRuntimeEnvironmentId } from '../../../../../lib/workspace/ownership/workspace-runtime-environment'
 import {
   usePublishRemoteServerNoticeShowing,
@@ -92,6 +93,7 @@ export function TerminalPaneRecoveryPortals({
     state.openSettingsPage()
   }, [pairingRefusedEnvironmentId])
   const ownerEnvironmentId = useWorkspaceRuntimeEnvironmentId(controller.worktreeId)
+  const powerNotice = useContext(WorkspacePowerNoticeContext)
   // One subscription for both the card and the retry: one listener per mounted surface.
   const ownerWslHost = useAppStore((state) =>
     ownerEnvironmentId ? state.wslHostStatuses[ownerEnvironmentId] : undefined
@@ -124,6 +126,7 @@ export function TerminalPaneRecoveryPortals({
   // Why not isolated panes: an Activity thread shows one pane away from this tab's surface.
   const canSpeak =
     controller.isVisible &&
+    !(powerNotice && powerNotice === ownerEnvironmentId) &&
     !isolated &&
     !showSshReconnectOverlay &&
     !awaitingSignInHere &&
@@ -209,12 +212,13 @@ export function TerminalPaneRecoveryPortals({
             environmentId={paneEnvironmentId}
             // Why stopped panes too: a card flashing over the notice's hold is the overlap this avoids.
             heldByServer={
-              !isolated &&
-              !awaitingSignIn &&
-              !wslHostUnavailable &&
-              pairingRefusedEnvironmentId === null &&
-              notice.quiet &&
-              paneEnvironmentId === ownerEnvironmentId
+              (powerNotice !== null && powerNotice === paneEnvironmentId) ||
+              (!isolated &&
+                !awaitingSignIn &&
+                !wslHostUnavailable &&
+                pairingRefusedEnvironmentId === null &&
+                notice.quiet &&
+                paneEnvironmentId === ownerEnvironmentId)
             }
             onReconnect={onReconnect}
             wslHostUnavailable={wslHostUnavailable}

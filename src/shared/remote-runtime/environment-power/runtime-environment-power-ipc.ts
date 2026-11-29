@@ -35,7 +35,9 @@ export type RuntimeEnvironmentPowerApi = {
   }) => Promise<RuntimeHostPower>
   removePowerConfig: (args: { descriptor: EnvironmentPowerConfigDescriptor }) => Promise<void>
   checkPower: (args: PowerTarget) => Promise<{ power: RuntimeHostPower; localDetail?: string }>
-  powerOn: (args: PowerActionTarget) => Promise<EnvironmentPowerOpening>
+  powerOn: (
+    args: PowerTarget & { trigger: DesktopPowerActionTrigger | 'workspace-open' }
+  ) => Promise<EnvironmentPowerOpening>
   powerOff: (
     args: PowerActionTarget & { acknowledgeAllWorkspaces: true }
   ) => Promise<RuntimeHostPower>
