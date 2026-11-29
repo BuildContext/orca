@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import type { EnvironmentPowerOpening } from '../../../../src/shared/remote-runtime/environment-power/environment-power-contract'
 import type { MobileRelayHost } from '../../../../src/shared/remote-runtime/relay/mobile-relay-hosts-contract'
 import { translate as t } from '../../i18n/mobile-i18n'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -7,6 +8,7 @@ import {
   requestConfirmedServerStop,
   requestServerWake
 } from '../../worktree/execution-hosts/server-power-operations'
+import { waitForStartedServer } from '../../worktree/execution-hosts/wait-for-started-server'
 
 function refusal(error: unknown): string {
   if (error instanceof RpcRefusedError) {
@@ -22,21 +24,29 @@ export function useServerPowerActions(
 ) {
   // Keep duplicate taps on this connection on one request; never cancel a Stop behind a pending open.
   const pending = useMemo(
-    () => ({ desktop, wakes: new Map<string, Promise<boolean>>(), stops: new Set<string>() }),
+    () => ({
+      desktop,
+      wakes: new Map<string, Promise<EnvironmentPowerOpening | null>>(),
+      stops: new Set<string>()
+    }),
     [desktop]
   )
 
   const wakeServer = useCallback(
-    (host: MobileRelayHost, intent: 'open' | 'start'): Promise<boolean> => {
+    (host: MobileRelayHost, intent: 'open' | 'start', signal?: AbortSignal): Promise<boolean> => {
       if (!pending.desktop || !host.power?.canWake || pending.stops.has(host.hostId)) {
         return Promise.resolve(false)
       }
       const key = `${intent}:${host.hostId}`
-      const existing = pending.wakes.get(key)
-      if (existing) {
-        return existing
+      const { desktop: owner } = pending
+      let request = pending.wakes.get(key)
+      if (!request) {
+        request = requestServerWake(owner, host.hostId, intent).finally(() =>
+          pending.wakes.delete(key)
+        )
+        pending.wakes.set(key, request)
       }
-      const request = requestServerWake(pending.desktop, host.hostId, intent)
+      return request
         .then((opening) => {
           switch (opening) {
             case null:
@@ -45,7 +55,7 @@ export function useServerPowerActions(
               return true
             case 'waking':
               notice(t('environmentPower.phase.waiting', 'Waiting for Orca server…'))
-              break
+              return signal ? waitForStartedServer(owner, host, signal) : false
             case 'slept':
               notice(t('environmentPower.openStopped', 'The server is off or shutting down.'))
               break
@@ -59,9 +69,6 @@ export function useServerPowerActions(
           notice(refusal(error))
           return false
         })
-        .finally(() => pending.wakes.delete(key))
-      pending.wakes.set(key, request)
-      return request
     },
     [notice, pending]
   )

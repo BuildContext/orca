@@ -29,6 +29,7 @@ import { useRepoLookById } from '../catalog/host-repo-looks'
 import { HostSectionHeader, ServerPowerHeader } from './host-section-header'
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import type { MobileRelayHost } from '../../../../src/shared/remote-runtime/relay/mobile-relay-hosts-contract'
+import { ServerWakeConfirmation } from './ServerWakeConfirmation'
 import { serverPowerLabel } from '../../worktree/execution-hosts/server-host-power'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useSlowPendingKeys } from './use-slow-pending-keys'
@@ -389,6 +390,12 @@ export function HostWorkspaceList({
         />
       )}
       {bots.sheets}
+      {actions.wakePrompt && (
+        <ServerWakeConfirmation
+          prompt={actions.wakePrompt}
+          current={powerHosts.get(actions.wakePrompt.host.hostId)}
+        />
+      )}
       <TransientToast message={notice} bottomInset={bottomBarHeight} />
     </>
   )

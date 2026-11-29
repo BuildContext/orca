@@ -23,6 +23,7 @@ export type MobileRelayHost = {
   power?: {
     phase: RuntimeHostPowerPhase
     canWake?: true
+    confirmWakeOnOpen?: true
     canStop?: true
     failed?: RuntimeHostPowerFailure['stage']
   }

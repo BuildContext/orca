@@ -116,6 +116,7 @@ function relayHostPower(
     phase: power.phase,
     ...(power.failure ? { failed: power.failure.stage } : {}),
     ...(grants.wake ? { canWake: true } : {}),
+    ...(grants.wake && !power.autoWakeOnOpen ? { confirmWakeOnOpen: true } : {}),
     ...(grants.stop ? { canStop: true } : {})
   }
 }

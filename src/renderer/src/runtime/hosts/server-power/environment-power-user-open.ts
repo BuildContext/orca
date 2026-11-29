@@ -14,6 +14,7 @@ import { configuredServerForHost, heldEnvironmentSnapshot } from './environment-
 import { useAppStore } from '@/store/index'
 import { subscribeAppStoreWithStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { AppState } from '@/store/types'
+import { setWorkspacePowerPrompt } from './workspace-power-prompt'
 
 type HeldActivation = WorkspaceSurfaceActivation & {
   runtimeEnvironmentId: string
@@ -51,6 +52,7 @@ export function activateWorkspaceWhenPowered(
   const snapshot = heldEnvironmentSnapshot(runtimeEnvironmentId)
   if (!runtimeEnvironmentId || !snapshot) {
     held = null
+    setWorkspacePowerPrompt(null)
     return activateWorkspaceSurfaces(activation)
   }
   const state = useAppStore.getState()
@@ -60,6 +62,7 @@ export function activateWorkspaceWhenPowered(
     isRuntimeHostContactRevoked({ snapshot })
   ) {
     held = null
+    setWorkspacePowerPrompt(null)
     return { primaryTabId: null }
   }
   // A plain second click while waking must not lose a creation's startup payload or surface owner.
@@ -81,9 +84,16 @@ export function activateWorkspaceWhenPowered(
   if (
     options?.navigationIntent === 'user-open' &&
     !state.isNavigatingHistory &&
-    snapshot.power?.autoWakeOnOpen &&
     takeWorkspaceSwitchWake(activation.workspaceId, 'server-power')
   ) {
+    if (snapshot.power?.phase === 'off' && !snapshot.power.autoWakeOnOpen) {
+      setWorkspacePowerPrompt({
+        workspaceId: activation.workspaceId,
+        environmentId: runtimeEnvironmentId,
+        pairingRevision: snapshot.pairingRevision
+      })
+      return { primaryTabId: null }
+    }
     // Main rechecks consent and manual disconnect and coalesces concurrent opens. Only snapshots release work.
     void window.api?.runtimeEnvironments?.power
       ?.openPowered({ environmentId: runtimeEnvironmentId })
@@ -104,6 +114,7 @@ export function subscribeWorkspacePowerRelease(): () => void {
     }
     if (!stillSelected(state, pending)) {
       held = null
+      setWorkspacePowerPrompt(null)
       return
     }
     const id = pending.runtimeEnvironmentId
@@ -119,7 +130,11 @@ export function subscribeWorkspacePowerRelease(): () => void {
       isRuntimeHostContactRevoked(entry)
     ) {
       held = null
+      setWorkspacePowerPrompt(null)
       return
+    }
+    if (power.phase !== 'off') {
+      setWorkspacePowerPrompt(null)
     }
     if (
       isRuntimeHostPowerHeld(power.phase) ||

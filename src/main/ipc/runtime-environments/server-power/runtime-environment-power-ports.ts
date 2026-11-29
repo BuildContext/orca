@@ -164,7 +164,8 @@ export async function wakeEnvironmentPower(
   id: string,
   intent: 'open' | 'start',
   source: EnvironmentPowerSource | DesktopPowerActionTrigger | 'workspace-open',
-  waitMs?: number
+  waitMs?: number,
+  expectedPairingRevision?: number
 ) {
   await reloadEnvironmentPower(id)
   if (
@@ -180,6 +181,9 @@ export async function wakeEnvironmentPower(
     return 'up' as const
   }
   const entry = requireEntry(id)
+  if (expectedPairingRevision !== undefined && entry.pairingRevision !== expectedPairingRevision) {
+    return 'slept' as const
+  }
   if (source === 'phone' && !entry.state.record.phone.wake) {
     throw new RemoteRuntimeClientError('forbidden', 'Phone wake is not allowed for this server.')
   }

@@ -18,6 +18,7 @@ import type { Worktree } from '../../worktree/workspace-list/workspace-list-type
 import { worktreeActivate } from '../host-screen-operations'
 import type { HostScreenState } from '../use-host-screen-state'
 import { useServerPowerActions } from './use-server-power-actions'
+import { useConfirmWorkspaceWake } from './use-confirm-workspace-wake'
 
 export type HostWorktreeNavigationInputs = {
   client: RpcClient | null
@@ -45,10 +46,11 @@ export function useHostWorktreeNavigation(
 ) {
   const { serverWorkspaces, setOptimisticActiveWorktreeIdentity, setServerNotice } = state
   const { wakeServer, stopServer } = useServerPowerActions(client, setServerNotice)
-  const navigationIntent = useRef(0)
+  const { wakePrompt, confirmWake } = useConfirmWorkspaceWake()
+  const navigationIntent = useRef<AbortController | null>(null)
   useEffect(
     () => () => {
-      navigationIntent.current++
+      navigationIntent.current?.abort()
     },
     [client, connState, hostId, pathname]
   )
@@ -65,9 +67,11 @@ export function useHostWorktreeNavigation(
       target: string,
       selectPane = false,
       beforeNavigate?: () => void,
-      prepare?: () => Promise<boolean>
+      prepare?: (signal: AbortSignal) => Promise<boolean>
     ) => {
-      const intent = ++navigationIntent.current
+      navigationIntent.current?.abort()
+      const intent = new AbortController()
+      navigationIntent.current = intent
       // In the page every replace remounts the open session, even a pane tap, so only a no-op is not a leave.
       const noop = embedded && !selectPane && pathname === (target.split('?')[0] ?? target)
       const held = () => embedded && !noop && holdSessionLeave()
@@ -87,8 +91,8 @@ export function useHostWorktreeNavigation(
       }
       if (prepare) {
         // A later press, a closed list or a newly held recording wins over a late ready reply.
-        void prepare().then((up) => {
-          if (up && intent === navigationIntent.current && !held()) {
+        void prepare(intent.signal).then((up) => {
+          if (up && !intent.signal.aborted && !held()) {
             navigate()
           }
         })
@@ -106,7 +110,7 @@ export function useHostWorktreeNavigation(
       paneKey?: string,
       source?: 'press'
     ) => {
-      ++navigationIntent.current
+      navigationIntent.current?.abort()
       const live = liveRelayHost(client, item.hostId)
       const server = live ?? serverWorkspaces.hosts.find((host) => host.hostId === item.hostId)
       if (server?.relay === 'update-needed') {
@@ -117,12 +121,18 @@ export function useHostWorktreeNavigation(
       if (routeHost === null) {
         return
       }
-      // Only a deliberate workspace press asks the paired desktop to wake its server. An open
-      // intent respects autoWakeOnOpen there; it must never be promoted to an explicit Start.
+      // Only a deliberate press can ask to wake a server. Its own desktop still checks both grants.
       const power = source === 'press' ? live?.power : undefined
       const held = power && isRuntimeHostPowerHeld(power.phase)
       if (held && (!power.canWake || power.phase === 'stopping')) {
-        setServerNotice(serverPowerLabel(power, translate))
+        setServerNotice(
+          !power.canWake
+            ? translate(
+                'environmentPower.phoneWakeDenied',
+                'This phone cannot start this server. Start it from the paired computer.'
+              )
+            : serverPowerLabel(power, translate)
+        )
         return
       }
       // Use an empty missing hostId: the shell refuses /h//session, whereas the string undefined would name an accepted host.
@@ -154,11 +164,35 @@ export function useHostWorktreeNavigation(
               .catch(() => null)
           }
         },
-        held && live ? () => wakeServer(live, 'open') : undefined
+        held && live
+          ? async (signal) => {
+              const mustAsk = power.phase === 'off' && power.confirmWakeOnOpen === true
+              if (mustAsk && !(await confirmWake(live, signal))) {
+                return false
+              }
+              const current = liveRelayHost(client, live.hostId)
+              if (
+                signal.aborted ||
+                !current?.power?.canWake ||
+                (live.installationId && live.installationId !== current.installationId)
+              ) {
+                return false
+              }
+              if (current.power.phase === 'on' && current.relay === 'ready') {
+                return true
+              }
+              return wakeServer(
+                current,
+                mustAsk && current.power.phase === 'off' ? 'start' : 'open',
+                signal
+              )
+            }
+          : undefined
       )
     },
     [
       client,
+      confirmWake,
       clientForRow,
       connState,
       hostCapabilities,
@@ -186,6 +220,7 @@ export function useHostWorktreeNavigation(
     openFloatingWorkspace,
     openWorktreeSession,
     pressWorktreeSession,
+    wakePrompt,
     wakeServer,
     stopServer
   }
