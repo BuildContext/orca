@@ -23,6 +23,7 @@ import {
   getEnvironmentPowerService,
   onEnvironmentPowerChanged
 } from '../../../runtime/hosts/server-power/environment-power-controller-registry'
+import { resetEnvironmentIdleShutdown } from '../server-power/runtime-environment-power-ports'
 import {
   prepareManagedRuntimeRequest,
   type ManagedRuntimeCallPreparation
@@ -180,6 +181,9 @@ export function createRuntimeEnvironmentMobileRelayHosts(): MobileDesktopRelayHo
       ) {
         return null
       }
+      if (openingMethod === 'worktree.activate') {
+        resetEnvironmentIdleShutdown(environmentId)
+      }
       const prepared = await prepareManagedRuntimeRequest(
         userDataPath,
         environmentId,
@@ -215,8 +219,10 @@ export function createRuntimeEnvironmentMobileRelayHosts(): MobileDesktopRelayHo
             : {})
         }
       ),
-    serverStateForOpening: async (environmentId) =>
-      await recipeVmServerState(userDataPath, environmentId),
+    serverStateForOpening: async (environmentId) => {
+      resetEnvironmentIdleShutdown(environmentId)
+      return recipeVmServerState(userDataPath, environmentId)
+    },
     userDisconnects: runtimeEnvironmentManualDisconnectCount,
     hostsBrowserPage: pairedRuntimeBrowserClientHostsPage,
     browserHostClientId: pairedRuntimeBrowserClientHostId,

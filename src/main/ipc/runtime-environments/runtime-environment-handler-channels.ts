@@ -5,6 +5,7 @@ export const RUNTIME_ENVIRONMENT_POWER_HANDLER_CHANNELS = [
   'runtimeEnvironments:savePowerConfig',
   'runtimeEnvironments:removePowerConfig',
   'runtimeEnvironments:checkPower',
+  'runtimeEnvironments:resetIdleShutdown',
   'runtimeEnvironments:inspectPowerStop',
   'runtimeEnvironments:powerOn',
   'runtimeEnvironments:powerOff',

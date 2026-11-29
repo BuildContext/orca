@@ -58,6 +58,7 @@ function settings(config: EnvironmentPowerConfig | null, agent = false) {
     savePowerConfig: unavailable,
     removePowerConfig: unavailable,
     checkPower: unavailable,
+    resetIdleShutdown: unavailable,
     inspectPowerStop: unavailable,
     powerOn: unavailable,
     powerOff: unavailable,

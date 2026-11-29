@@ -1,10 +1,25 @@
 import { ENVIRONMENT_POWER_STOP_CONFIRM_MS } from '../../../../shared/remote-runtime/environment-power/environment-power-contract'
-import type { RuntimeHostPowerFailure } from '../../../../shared/remote-runtime/host-status/runtime-host-power'
+import type {
+  RuntimeHostPower,
+  RuntimeHostPowerFailure
+} from '../../../../shared/remote-runtime/host-status/runtime-host-power'
 import { pollEnvironmentPower } from './environment-power-polling'
 import type { EnvironmentPowerProvider, ProviderVerdict } from './environment-power-provider'
 import type { ServerPowerRequest } from './server-power-source'
 
 export type PowerFailure = Omit<RuntimeHostPowerFailure, 'at'>
+export function waitForPowerStopReceipt(
+  completion: Promise<RuntimeHostPower>,
+  waitMs: number | undefined,
+  read: () => RuntimeHostPower
+) {
+  if (waitMs === undefined) {
+    return completion
+  }
+  const receipt = Promise.withResolvers<RuntimeHostPower>()
+  const timer = setTimeout(() => receipt.resolve(read()), waitMs)
+  return Promise.race([completion, receipt.promise]).finally(() => clearTimeout(timer))
+}
 
 export async function confirmEnvironmentPowerStop(
   provider: EnvironmentPowerProvider,

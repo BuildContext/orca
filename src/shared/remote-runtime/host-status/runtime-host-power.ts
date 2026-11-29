@@ -16,6 +16,8 @@ export type RuntimeHostPower = {
   phase: RuntimeHostPowerPhase
   observedAt: number | null
   autoWakeOnOpen: boolean
+  /** A desktop-local estimate; absent unless auto-shutdown is armed. Never persisted. */
+  idleShutdownAt?: number | null
   consent: 'granted' | 'required'
   failure?: RuntimeHostPowerFailure
 }

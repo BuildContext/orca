@@ -13,6 +13,8 @@ export function environmentPowerConsentChange(
     return 'provider'
   }
   if (
+    (next.idleShutdownMinutes !== undefined &&
+      next.idleShutdownMinutes !== trusted.idleShutdownMinutes) ||
     (next.autoWakeOnOpen && !trusted.autoWakeOnOpen) ||
     (next.phone.wake && !trusted.phone.wake) ||
     (next.phone.stop && !trusted.phone.stop)
@@ -20,6 +22,7 @@ export function environmentPowerConsentChange(
     return 'grant'
   }
   return trusted.autoWakeOnOpen !== next.autoWakeOnOpen ||
+    trusted.idleShutdownMinutes !== next.idleShutdownMinutes ||
     trusted.phone.wake !== next.phone.wake ||
     trusted.phone.stop !== next.phone.stop
     ? 'revoke'

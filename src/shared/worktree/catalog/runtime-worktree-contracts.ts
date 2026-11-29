@@ -242,6 +242,8 @@ export type RuntimeWorktreePsResult = {
   worktrees: RuntimeWorktreePsSummary[]
   totalCount: number
   truncated: boolean
+  /** Opt-in proof that the status roster has no unconfirmed or unlisted agents. */
+  agentCensusComplete?: boolean
   /** Absent from hosts that predate the field; treat that scope as unverifiable. */
   hostScope?: RuntimeListingHostScope
   /** This host's store identity, so a reader of several hosts can join their cross-machine parents.

@@ -10,6 +10,10 @@ import { readPrivateWindowsFile } from '../../secure-storage/secure-path-windows
 import { parseRecipePassEnv } from '../ephemeral-vm-recipes/ephemeral-vm-recipe-env'
 import { RuntimeEnvironmentStoreError } from './runtime-environment-store-records'
 import { noteEnvironmentStoreWrite } from './runtime-environment-store-write-generation'
+import {
+  MAX_IDLE_SHUTDOWN_MINUTES,
+  MIN_IDLE_SHUTDOWN_MINUTES
+} from '../environment-power/environment-power-contract'
 
 const MAX_FILE_BYTES = 1024 * 1024
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
@@ -52,6 +56,12 @@ export const EnvironmentPowerConfigSchema = lazyZodSchema(() =>
         )
       }),
     autoWakeOnOpen: z.boolean(),
+    idleShutdownMinutes: z
+      .number()
+      .int()
+      .min(MIN_IDLE_SHUTDOWN_MINUTES)
+      .max(MAX_IDLE_SHUTDOWN_MINUTES)
+      .optional(),
     phone: z.strictObject({ wake: z.boolean(), stop: z.boolean() })
   })
 )

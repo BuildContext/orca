@@ -17,9 +17,10 @@ import { isArtifactSharingEnabled } from '../../../shared/artifacts/artifact-sha
 import { registerEnvironmentPowerService } from '../hosts/server-power/environment-power-controller-registry'
 import {
   desktopEnvironmentPowerService,
+  monitorDesktopIdleShutdowns,
   disposeEnvironmentPower
 } from '../../ipc/runtime-environments/server-power/runtime-environment-power-ports'
-import { inspectEnvironmentPowerStop } from '../../ipc/runtime-environments/server-power/runtime-environment-stop-activity'
+import { inspectEnvironmentPowerStop } from '../../ipc/runtime-environments/server-power/runtime-environment-stop-inspection'
 
 import { setPairedServerContactListener } from '../../ipc/runtime-environments/status/runtime-environment-contact-loss'
 import { isPairedServerContactLost } from '../../ipc/runtime-environments/connections/paired-server-recovery'
@@ -35,6 +36,7 @@ export function installDesktopEnvironmentPower(runtime: OrcaRuntimeService): () 
           runtime.pairedServerRows?.activityRows(environmentId, revision) ?? null
       )
   })
+  const stopIdleShutdowns = monitorDesktopIdleShutdowns()
   setPairedServerContactListener((id, reached) => {
     const controller = desktopEnvironmentPowerService.controller(id)
     if (controller && (reached || isPairedServerContactLost(id))) {
@@ -42,6 +44,7 @@ export function installDesktopEnvironmentPower(runtime: OrcaRuntimeService): () 
     }
   })
   return () => {
+    stopIdleShutdowns()
     setPairedServerContactListener(undefined)
     registerEnvironmentPowerService(undefined)
     disposeEnvironmentPower()

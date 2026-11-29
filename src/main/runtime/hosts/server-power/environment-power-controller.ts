@@ -17,7 +17,12 @@ import {
   type EnvironmentPowerPorts,
   type ProviderVerdict
 } from './environment-power-provider'
-import { confirmEnvironmentPowerStop, type PowerFailure } from './environment-power-shutdown'
+import {
+  confirmEnvironmentPowerStop,
+  waitForPowerStopReceipt,
+  type PowerFailure
+} from './environment-power-shutdown'
+import { initialPowerSnapshot, observedPowerSnapshot } from './environment-power-snapshot'
 import { EnvironmentPowerWake } from './environment-power-wake'
 import type { ServerPowerTrigger } from './server-power-source'
 
@@ -40,20 +45,30 @@ export class EnvironmentPowerController {
     private readonly ports: EnvironmentPowerPorts
   ) {
     this.id = record.environmentId
-    const off = consent === 'granted' && record.confirmedOffAt !== undefined
-    this.power = {
-      phase: off ? 'off' : 'unknown',
-      observedAt: off ? (record.confirmedOffAt ?? null) : null,
-      autoWakeOnOpen: record.autoWakeOnOpen,
-      consent
-    }
-    this.confirmation = new EnvironmentPowerConfirmation(off, (at) => ports.persistOff(at))
+    this.power = initialPowerSnapshot(record, consent)
+    this.confirmation = new EnvironmentPowerConfirmation(this.power.phase === 'off', (at) =>
+      ports.persistOff(at)
+    )
     this.provider = new EnvironmentPowerProvider(ports.source, () => this.confirmation.set(null))
     this.checks.setPhase(this.power.phase)
   }
 
   read(): RuntimeHostPower {
     return this.power
+  }
+
+  publishIdleDeadline(idleShutdownAt: number | null): void {
+    this.power = { ...this.power, idleShutdownAt }
+    this.ports.publish(this.power)
+  }
+
+  async confirmOnForShutdown(signal: AbortSignal): Promise<boolean> {
+    const verdict = await this.provider.status({ signal, trigger: 'auto-shutdown' })
+    if (signal.aborted || this.power.phase !== 'on') {
+      return false
+    }
+    this.observe(verdict, 'auto-shutdown')
+    return verdict.ok && verdict.status === 'on'
   }
 
   async check(trigger: ServerPowerTrigger): Promise<RuntimeHostPower> {
@@ -174,12 +189,7 @@ export class EnvironmentPowerController {
     }
     // shutdown accepts synchronously; this timer bounds only the caller, never the operation.
     const completion = this.stopping ?? this.shutdown(true, trigger)
-    if (waitMs === undefined) {
-      return completion
-    }
-    const receipt = Promise.withResolvers<RuntimeHostPower>()
-    const timer = setTimeout(() => receipt.resolve(this.power), waitMs)
-    return Promise.race([completion, receipt.promise]).finally(() => clearTimeout(timer))
+    return waitForPowerStopReceipt(completion, waitMs, () => this.power)
   }
 
   private shutdown(issueCommand: boolean, trigger: ServerPowerTrigger): Promise<RuntimeHostPower> {
@@ -290,13 +300,7 @@ export class EnvironmentPowerController {
   private set(phase: RuntimeHostPowerPhase, failure?: PowerFailure): void {
     const previous = this.power.phase
     const now = Date.now()
-    this.power = {
-      phase,
-      observedAt: now,
-      consent: this.power.consent,
-      autoWakeOnOpen: this.power.autoWakeOnOpen,
-      ...(failure ? { failure: { ...failure, at: now } } : {})
-    }
+    this.power = observedPowerSnapshot(this.power, phase, now, failure)
     if (phase === 'on' || phase === 'off') {
       this.confirmation.set(phase === 'off' ? now : null)
     }

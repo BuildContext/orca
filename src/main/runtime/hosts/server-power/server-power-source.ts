@@ -11,6 +11,7 @@ export type ServerPowerTrigger =
   | EnvironmentPowerSource
   | DesktopPowerActionTrigger
   | 'workspace-open'
+  | 'auto-shutdown'
   | 'polling'
 export type ServerPowerRequest = { signal: AbortSignal; trigger: ServerPowerTrigger }
 export type ServerPowerFailure = 'not-found' | 'exit' | 'timeout' | 'output'

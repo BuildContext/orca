@@ -44,6 +44,9 @@ export const TERMINAL_QUERY_METHODS = [
       }
       return {
         ...result,
+        ...(params.includeAttention
+          ? { inputRevision: runtime.terminalRunFacts.inputRevision }
+          : {}),
         terminals: result.terminals.map(({ preview, ...terminal }) => ({
           ...terminal,
           ...(includePreview ? { preview } : {}),

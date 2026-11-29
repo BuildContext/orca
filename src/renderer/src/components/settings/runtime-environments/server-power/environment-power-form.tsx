@@ -1,3 +1,4 @@
+import { IdleShutdownFields } from './idle-shutdown-settings'
 import { powerSetupText } from '../../../../../../shared/remote-runtime/environment-power/environment-power-setup-copy'
 // @protected-copy: the consent dialog uses these names to distinguish start, stop and status argv.
 import { useId, useState } from 'react'
@@ -36,6 +37,9 @@ export function readPowerPermissions(fields: FormData): Omit<EnvironmentPowerCon
       .split('\n')
       .filter(Boolean),
     autoWakeOnOpen: fields.has('autoWakeOnOpen'),
+    ...(fields.has('idleShutdownMinutes')
+      ? { idleShutdownMinutes: Number(fields.get('idleShutdownMinutes')) }
+      : {}),
     phone: { wake: fields.has('phoneWake'), stop: fields.has('phoneStop') }
   }
 }
@@ -213,6 +217,7 @@ export function EnvironmentPowerFields({
           defaultValue={config?.passEnv.join('\n') ?? ''}
         />
       </div>
+      <IdleShutdownFields minutes={config?.idleShutdownMinutes} />
       <PowerPermission
         name="autoWakeOnOpen"
         label={t('environmentPower.autoWake', 'Start when opening a workspace')}

@@ -1,3 +1,7 @@
+import {
+  idleShutdownInterval,
+  idleShutdownText
+} from '../../../../../../shared/remote-runtime/environment-power/idle-shutdown-copy'
 import type { EnvironmentPowerConfig } from '../../../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
 import type { EnvironmentPowerConfigDescriptor } from '../../../../../../shared/remote-runtime/environment-power/runtime-environment-power-ipc'
 import { useTranslate } from '@/i18n/use-translate'
@@ -90,6 +94,12 @@ export function EnvironmentPowerConsent({
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t pt-3 text-xs">
         <dt>{t('environmentPower.autoWake', 'Start when opening a workspace')}</dt>
         <dd>{config.autoWakeOnOpen ? enabled : disabled}</dd>
+        <dt>{idleShutdownText(t, 'title')}</dt>
+        <dd>
+          {config.idleShutdownMinutes === undefined
+            ? disabled
+            : idleShutdownInterval(t, config.idleShutdownMinutes)}
+        </dd>
         <dt>{t('environmentPower.phoneWake', 'Start from phone')}</dt>
         <dd>{config.phone.wake ? enabled : disabled}</dd>
         <dt>{t('environmentPower.phoneStop', 'Stop from phone')}</dt>

@@ -16,6 +16,8 @@ export type EnvironmentPowerStopReceipt = { phase: 'stopping' | 'off' }
 
 export const ENVIRONMENT_POWER_ACTION_TIMEOUT_MS = 10 * 60_000
 export const ENVIRONMENT_POWER_STOP_CONFIRM_MS = 3 * 60_000
+export const MIN_IDLE_SHUTDOWN_MINUTES = 5
+export const MAX_IDLE_SHUTDOWN_MINUTES = 1440
 
 /** Deliberately provider-independent: these errors also reach the CLI and paired phones. */
 export function runtimeHostPowerRefusal(power: RuntimeHostPower): RemoteRuntimeClientError | null {

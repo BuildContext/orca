@@ -35,10 +35,19 @@ import {
   reconnect,
   type PowerEntry
 } from './runtime-environment-power-entry'
+import { watchIdleShutdownContact } from './runtime-environment-idle-lifecycle'
 
 const entries = new Map<string, PowerEntry>()
 const loads = new Map<string, Promise<void>>()
 const disconnectedForPower = new Set<string>()
+
+export function monitorDesktopIdleShutdowns(): () => void {
+  return watchIdleShutdownContact(entries)
+}
+
+export function resetEnvironmentIdleShutdown(id: string): void {
+  entries.get(id)?.idleShutdown?.reset()
+}
 
 function retireEntry(id: string): void {
   const entry = entries.get(id)
@@ -49,6 +58,7 @@ function retireEntry(id: string): void {
     disconnectedForPower.add(id)
   }
   entries.delete(id)
+  entry.idleShutdown?.setAvailable(null)
   entry.controller.dispose()
   publishEnvironmentPower(id, entry.pairingRevision, undefined)
 }
@@ -187,6 +197,7 @@ export async function wakeEnvironmentPower(
   if (source === 'phone' && !entry.state.record.phone.wake) {
     throw new RemoteRuntimeClientError('forbidden', 'Phone wake is not allowed for this server.')
   }
+  entry.idleShutdown?.reset()
   const budget = source === 'phone' ? RECIPE_VM_PHONE_OPEN_HOLD_MS : 300_000
   return entry.controller.open(source, Math.min(waitMs ?? budget, budget), intent)
 }

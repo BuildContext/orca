@@ -33,7 +33,8 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
     limit = 200,
     sourceDefaultsSupported = true,
     includeAgentWait = false,
-    worktreeId?: string
+    worktreeId?: string,
+    includeAgentCensus = false
   ): Promise<RuntimeWorktreePsResult> {
     if (!Number.isInteger(limit) || limit <= 0) {
       throw new Error('invalid_limit')
@@ -104,10 +105,11 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
         getTerminalHandlesForPty: (ptyId) => this.getExistingTerminalHandlesForPtyId(ptyId),
         getSummary
       })
+    const hookSnapshots = this.paneAgentStatuses(undefined, savedAgentRecords)
     const rowSources = collectRuntimeWorktreeAgentSources({
       mirroredWorktreeIdByTabId,
       connectedPtyEvidence,
-      hookSnapshots: this.paneAgentStatuses(undefined, savedAgentRecords),
+      hookSnapshots,
       readStructuredSummary: getStructuredAgentSessionHost()?.readStatusSummary
     })
     attachRuntimeWorktreeAgentRows({
@@ -126,7 +128,20 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
       limit,
       withoutHiddenHosts(this.listKnownExecutionHostIds(), runtimeHiddenHostIds(this.store))
     )
-    return includeAgentWait ? attachRuntimeWorktreeAgentRowWaits(page, rowSources, this) : page
+    const result = includeAgentWait
+      ? await attachRuntimeWorktreeAgentRowWaits(page, rowSources, this)
+      : page
+    if (includeAgentCensus) {
+      // Ordinary workspace visibility can hide a live agent. Its absence must never authorize a shutdown.
+      const agentCensusComplete =
+        !!(this.getAgentProviderSessionSnapshotFn || this.getAgentStatusSnapshotFn) &&
+        freshPtyLiveness !== null &&
+        !page.truncated &&
+        !hookSnapshots.some((row) => row.restoredUnconfirmed) &&
+        page.worktrees.reduce((n, row) => n + row.agents.length, 0) === rowSources.size
+      return { ...result, agentCensusComplete }
+    }
+    return result
   }
 
   /** Match desktop visibility, including imported worktrees, through the worktree.list gate. */

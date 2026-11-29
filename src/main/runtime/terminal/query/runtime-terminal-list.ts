@@ -199,6 +199,9 @@ export class RuntimeTerminalList {
           })
     return {
       terminals: listed,
+      ...(opts.requireFreshPtyLiveness && !targetId && !requestedHandles && inventory
+        ? { livePtyCount: inventory.allLivePtyIds.size }
+        : {}),
       hostScope: this.deps.buildHostScope(
         targetId,
         matching,
