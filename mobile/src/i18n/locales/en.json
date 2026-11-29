@@ -8870,6 +8870,25 @@
     "cloneFailedLine": "Couldn’t clone {{name}}."
   },
   "environmentPower": {
+    "preset": "Power provider",
+    "custom": "Custom command",
+    "azure": {
+      "title": "Azure VM",
+      "help": "Uses the Azure CLI on this computer. Stop deallocates the VM to stop compute charges; storage charges may continue.",
+      "subscription": "Subscription ID or name",
+      "group": "Resource group",
+      "name": "Virtual machine name"
+    },
+    "ai": {
+      "local": "Open a local workspace to set up power with an agent.",
+      "failed": "Could not start setup. Reopen power settings and try again.",
+      "setup": "Set up with AI",
+      "apply": "Use agent draft",
+      "imported": "Agent draft filled in. Review the commands before saving.",
+      "waiting": "Waiting for the agent’s draft…",
+      "invalid": "The draft is not a valid set of commands yet.",
+      "help": "Your default agent proposes commands in a local workspace. Only you can approve them."
+    },
     "activity": {
       "agents": "Agents and workers: {{names}}",
       "bots": "Bots: {{names}}",

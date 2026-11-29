@@ -1,11 +1,15 @@
+import { powerSetupText } from '../../../../../../shared/remote-runtime/environment-power/environment-power-setup-copy'
 // @protected-copy: the consent dialog uses these names to distinguish start, stop and status argv.
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { EnvironmentPowerConfig } from '../../../../../../shared/remote-runtime/host-store/runtime-environment-power-records'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Input } from '../../../ui/input'
 import { Label } from '../../../ui/label'
 import { Textarea } from '../../../ui/textarea'
 import { Switch } from '../../../ui/switch'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
+import { AzureVmPowerFields } from './azure-vm-power-fields'
+import { azureVmCommands, azureVmTarget } from './azure-vm-power-preset'
 
 export const powerCommands = ['status', 'start', 'stop'] as const
 
@@ -24,6 +28,16 @@ export function powerCommandLabel(command: CommandName, t: Translate): string {
 
 function formatArg(arg: string): string {
   return arg === '' || /[\r\n]/.test(arg) || arg.startsWith('"') ? JSON.stringify(arg) : arg
+}
+
+export function readPowerPermissions(fields: FormData): Omit<EnvironmentPowerConfig, 'commands'> {
+  return {
+    passEnv: String(fields.get('passEnv') ?? '')
+      .split('\n')
+      .filter(Boolean),
+    autoWakeOnOpen: fields.has('autoWakeOnOpen'),
+    phone: { wake: fields.has('phoneWake'), stop: fields.has('phoneStop') }
+  }
 }
 
 export function readPowerForm(form: HTMLFormElement, t: Translate): EnvironmentPowerConfig {
@@ -53,14 +67,22 @@ export function readPowerForm(form: HTMLFormElement, t: Translate): EnvironmentP
     })
   })
   return {
-    commands: {
-      start: readCommand('start'),
-      stop: readCommand('stop'),
-      status: readCommand('status')
-    },
-    passEnv: lines('passEnv').filter((line) => line !== ''),
-    autoWakeOnOpen: fields.has('autoWakeOnOpen'),
-    phone: { wake: fields.has('phoneWake'), stop: fields.has('phoneStop') }
+    commands:
+      field('power-preset') === 'azure'
+        ? azureVmCommands(
+            {
+              subscription: field('azure-subscription').trim(),
+              group: field('azure-group').trim(),
+              name: field('azure-name').trim()
+            },
+            field('azure-program')
+          )
+        : {
+            start: readCommand('start'),
+            stop: readCommand('stop'),
+            status: readCommand('status')
+          },
+    ...readPowerPermissions(fields)
   }
 }
 
@@ -101,55 +123,77 @@ export function EnvironmentPowerFields({
 }): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
+  const target = config ? azureVmTarget(config.commands) : null
+  const [preset, setPreset] = useState(!config || target ? 'azure' : 'custom')
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">
-        {t(
-          'environmentPower.argumentHelp',
-          'Enter one argument per line, without shell quoting. Use a JSON string for an empty or multiline argument, or one beginning with a double quote.'
-        )}
-      </p>
-      {powerCommands.map((name) => (
-        <fieldset className="min-w-0 space-y-2" key={name}>
-          <legend className="text-sm font-medium">{powerCommandLabel(name, t)}</legend>
-          {name === 'status' ? (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'environmentPower.statusOutput',
-                'Print exactly one line: on, off, starting, stopping, or unknown.'
-              )}
-            </p>
-          ) : null}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label variant="settings" htmlFor={`${id}-${name}-program`}>
-                {t('environmentPower.program', 'Program')}
-              </Label>
-              <Input
-                id={`${id}-${name}-program`}
-                name={`${name}-program`}
-                variant="code"
-                required
-                spellCheck={false}
-                defaultValue={config?.commands[name].program ?? ''}
-              />
+      <div className="space-y-1">
+        <Label htmlFor={`${id}-preset`}>{powerSetupText(t, 'preset')}</Label>
+        <Select name="power-preset" value={preset} onValueChange={setPreset}>
+          <SelectTrigger id={`${id}-preset`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="azure">{powerSetupText(t, 'azure.title')}</SelectItem>
+            <SelectItem value="custom">{powerSetupText(t, 'custom')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <fieldset hidden={preset !== 'azure'} disabled={preset !== 'azure'}>
+        <AzureVmPowerFields
+          target={target}
+          program={target && config ? config.commands.start.program : 'az'}
+        />
+      </fieldset>
+      <fieldset hidden={preset !== 'custom'} disabled={preset !== 'custom'} className="space-y-3">
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'environmentPower.argumentHelp',
+            'Enter one argument per line, without shell quoting. Use a JSON string for an empty or multiline argument, or one beginning with a double quote.'
+          )}
+        </p>
+        {powerCommands.map((name) => (
+          <fieldset className="min-w-0 space-y-2" key={name}>
+            <legend className="text-sm font-medium">{powerCommandLabel(name, t)}</legend>
+            {name === 'status' ? (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'environmentPower.statusOutput',
+                  'Print exactly one line: on, off, starting, stopping, or unknown.'
+                )}
+              </p>
+            ) : null}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label variant="settings" htmlFor={`${id}-${name}-program`}>
+                  {t('environmentPower.program', 'Program')}
+                </Label>
+                <Input
+                  id={`${id}-${name}-program`}
+                  name={`${name}-program`}
+                  variant="code"
+                  required
+                  spellCheck={false}
+                  defaultValue={config?.commands[name].program ?? ''}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label variant="settings" htmlFor={`${id}-${name}-args`}>
+                  {t('environmentPower.arguments', 'Arguments')}
+                </Label>
+                <Textarea
+                  id={`${id}-${name}-args`}
+                  name={`${name}-args`}
+                  variant="code"
+                  rows={2}
+                  spellCheck={false}
+                  defaultValue={config?.commands[name].args.map(formatArg).join('\n') ?? ''}
+                />
+              </div>
             </div>
-            <div className="space-y-1">
-              <Label variant="settings" htmlFor={`${id}-${name}-args`}>
-                {t('environmentPower.arguments', 'Arguments')}
-              </Label>
-              <Textarea
-                id={`${id}-${name}-args`}
-                name={`${name}-args`}
-                variant="code"
-                rows={2}
-                spellCheck={false}
-                defaultValue={config?.commands[name].args.map(formatArg).join('\n') ?? ''}
-              />
-            </div>
-          </div>
-        </fieldset>
-      ))}
+          </fieldset>
+        ))}
+      </fieldset>
       <div className="space-y-1 border-t pt-3">
         <Label htmlFor={`${id}-env`}>
           {t('environmentPower.passEnv', 'Additional environment variables')}
