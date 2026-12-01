@@ -2,10 +2,8 @@ import type { TerminalLaunchResult } from '../../agent-session/lifecycle/agent-s
 import type * as AgentSessionResume from '../../agent-session/lifecycle/agent-session-resume'
 import type { StartupCommandDelivery } from '../../agent-launch/startup/codex-startup-delivery'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
-import type { PtyIncarnationId } from '../pty/lifecycle/pty-incarnation'
 import type { PtyLivenessVerdict } from '../pty/lifecycle/pty-liveness-verdict'
 import type { RuntimeListingHostScope } from '../../execution-host/runtime-listing-host-scope'
-import type { RuntimeMobileSessionTabsResult } from '../../remote-runtime/session-graph/runtime-session-contracts'
 import type { TabGroupLayoutNode } from '../../workspace-layout/tab-groups/tab-types'
 import type { TerminalExitCause } from '../pty/lifecycle/terminal-exit-cause'
 import type { TerminalPaneLayoutNode } from '../../workspace-layout/terminal-tab-types'
@@ -126,48 +124,14 @@ export type RuntimeTerminalListResultWithoutPreview = Omit<
   terminals: RuntimeTerminalSummaryWithoutPreview[]
 }
 
-export type RuntimeTerminalOrphanAdoptionClaim = {
-  terminal: string
-  ptyId: string
-  incarnationId: PtyIncarnationId
-  tabId: string
-  leafId: string
-}
-
-export type RuntimeTerminalOrphanTopologyTab = {
-  tabId: string
-  root: TerminalPaneLayoutNode
-  activeLeafId: string
-  expandedLeafId: string | null
-}
-
-export type RuntimeTerminalOrphanTopologyGroup = {
-  id: string
-  activeTabId: string
-  tabOrder: string[]
-  recentTabIds?: string[]
-}
-
-export type RuntimeTerminalOrphanTopology = {
-  tabs: RuntimeTerminalOrphanTopologyTab[]
-  groups: RuntimeTerminalOrphanTopologyGroup[]
-  groupLayout?: TabGroupLayoutNode
-}
-
-export type RuntimeTerminalOrphanAdoptionRequest = {
-  worktree: string
-  expectedTopologyRevision: number
-  claims: RuntimeTerminalOrphanAdoptionClaim[]
-  activeTabId?: string
-  activeGroupId?: string
-  topology?: RuntimeTerminalOrphanTopology
-}
-
-export type RuntimeTerminalOrphanAdoptionResult = {
-  adopted: boolean
-  topologyRevision: number
-  snapshot: RuntimeMobileSessionTabsResult
-}
+export type {
+  RuntimeTerminalOrphanAdoptionClaim,
+  RuntimeTerminalOrphanAdoptionRequest,
+  RuntimeTerminalOrphanAdoptionResult,
+  RuntimeTerminalOrphanTopology,
+  RuntimeTerminalOrphanTopologyGroup,
+  RuntimeTerminalOrphanTopologyTab
+} from './runtime-terminal-orphan-contracts'
 
 export type RuntimeWorktreeTerminalSleepResult = {
   stopped: number
