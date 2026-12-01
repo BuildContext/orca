@@ -137,13 +137,10 @@ export function useHostWorktreeCatalog(args: {
   const announcesHosts = hostCapabilities.includes(
     MOBILE_RELAY_HOSTS_CHANGED_EVENT_RUNTIME_CAPABILITY
   )
+  const announcesPower = hostCapabilities.includes(HOST_ENVIRONMENT_POWER_CAPABILITY)
   // Its listing also re-applies server rows when only the servers this phone pairs with change.
   const listedRelayHosts = useRelayHosts(
-    subscribed &&
-      relays &&
-      (announcesHosts || hostCapabilities.includes(HOST_ENVIRONMENT_POWER_CAPABILITY))
-      ? client
-      : null,
+    subscribed && relays && (announcesHosts || announcesPower) ? client : null,
     hostCapabilities
   )
   const servers = useHostQuery(
